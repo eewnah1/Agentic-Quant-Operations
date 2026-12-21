@@ -74,6 +74,13 @@ npx esbuild src/frontend.jsx --bundle --outfile=/tmp/frontend-test.js --log-leve
 
 Manifest structure has been validated locally with the Forge manifest validator. Deployment requires an Atlassian developer account, a cloud development site, and `forge login`/`forge register` credentials.
 
+## Current validation status
+
+- Forge CLI lint: passed with one forward-compatible `app.rovo` metadata warning that becomes mandatory only after the hackathon deadline.
+- Development deploy: successful.
+- Demo-site installation: successful in Jira and Confluence on `one-atlas-f3v8b.atlassian.net`.
+- Demo evidence: seeded PLAT release risk issues and a `PLAT Release Rollback Runbook` Confluence page.
+
 ## Deployment instructions
 
 After authenticating with the Atlassian Forge CLI:
@@ -83,7 +90,7 @@ cd apps/codegeist
 npm install
 forge register
 forge deploy
-forge install
+forge install --demo-site
 ```
 
 Then open a Jira project and select **QuantRelease** in project navigation. The issue panel appears as **Release risk** on Jira work items. In Rovo, ask:

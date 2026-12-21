@@ -99,17 +99,17 @@ export async function traceIssueGraph(issueKey, cloudId) {
     };
   }
   const hierarchyQuery = `query ReleaseHierarchy($id: ID!) {
-    jiraWorkItemHierarchy(id: $id, first: 30) {
+    jiraWorkItemHierarchy(id: $id, first: 25) {
       edges {
         node {
-          ... on JiraWorkItem { id key summary status { name } issueType { name } }
+          ... on JiraWorkItem { id key title status { name } issueType { name } }
         }
       }
       pageInfo { hasNextPage endCursor }
     }
   }`;
   const artifactQuery = `query ReleaseArtifacts($id: ID!) {
-    jiraWorkItemDevelopmentArtifacts(id: $id, first: 30) {
+    jiraWorkItemDevelopmentArtifacts(id: $id, first: 25) {
       edges {
         node {
           __typename

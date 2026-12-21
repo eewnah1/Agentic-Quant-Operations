@@ -88,7 +88,7 @@ def twiml() -> Response:
         ws = "wss://localhost:8000/twilio/ws"
     greeting = "Agentic Quant Operations online. Ask about market risk, momentum, portfolio exposure, or a ticker analysis."
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<Response><Connect><ConversationRelay url="{html.escape(ws, quote=True)}" welcomeGreeting="{html.escape(greeting, quote=True)}" ttsProvider="ElevenLabs" voice="21m00Tcm4TlvDq8ikWAM" /></Connect></Response>"""
+<Response><Connect><ConversationRelay url="{html.escape(ws, quote=True)}" welcomeGreeting="{html.escape(greeting, quote=True)}" ttsProvider="Google" voice="en-US-Wavenet-D" /></Connect></Response>"""
     return Response(content=xml, media_type="text/xml")
 
 
