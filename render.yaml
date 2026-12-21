@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: agentic-quant-operations
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: NEBIUS_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

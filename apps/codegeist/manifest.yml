@@ -1,0 +1,130 @@
+modules:
+  jira:projectPage:
+    - key: quantrelease-project-page
+      resource: main
+      resolver:
+        function: ui-resolver
+      render: native
+      title: QuantRelease
+      icon: https://developer.atlassian.com/platform/forge/images/icons/project-page-icon.svg
+  jira:issuePanel:
+    - key: quantrelease-issue-panel
+      resource: main
+      resolver:
+        function: ui-resolver
+      render: native
+      title: Release risk
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: quantrelease-copilot
+      name: QuantRelease
+      description: Quantitative release-risk copilot grounded in Jira, Confluence and Teamwork Graph evidence.
+      prompt: |
+        You are QuantRelease, a quantitative release-risk copilot for software teams.
+        Use the available actions before making claims. Ground every recommendation in
+        Jira issue evidence, Confluence runbook freshness, delivery ownership concentration,
+        and Teamwork Graph dependency or development-artifact evidence. Explain uncertainty.
+        Never tell a team a release is safe when critical blockers, stale rollback material,
+        concentrated ownership, or high coupling remain unresolved. Be concise, quantitative,
+        and action-oriented.
+      conversationStarters:
+        - Is this release safe to ship?
+        - Quantify release value at risk for this project
+        - Which issues create the largest blast radius?
+        - Draft a mitigation plan for the riskiest release
+      actions:
+        - analyze-release-risk
+        - trace-release-blast-radius
+        - draft-release-mitigation-plan
+        - explain-release-var
+  rovo:mcp:
+    - key: quantrelease-mcp
+      name: QuantRelease MCP
+      tools:
+        - analyze-release-risk
+        - trace-release-blast-radius
+        - draft-release-mitigation-plan
+        - explain-release-var
+  action:
+    - key: analyze-release-risk
+      name: Analyze release risk
+      function: analyzeReleaseRisk
+      actionVerb: GET
+      description: Computes a quantitative 0-100 release risk score, expected slip, Release Value-at-Risk, confidence interval, factor decomposition, and ship/guard/hold verdict from Jira, Confluence and Teamwork Graph evidence.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Jira project key such as ENG. If omitted, uses the current project or recent cross-project work.
+        releaseName:
+          title: Release name
+          type: string
+          required: false
+          description: Optional release, version, or sprint label used in the output.
+    - key: trace-release-blast-radius
+      name: Trace release blast radius
+      function: traceReleaseBlastRadius
+      actionVerb: GET
+      description: Uses Teamwork Graph hierarchy and development-artifact traversals to identify dependency coupling, pull request, deployment, and ownership blast radius for a Jira issue.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Jira issue key such as ENG-123.
+    - key: draft-release-mitigation-plan
+      name: Draft release mitigation plan
+      function: draftMitigationPlan
+      actionVerb: GET
+      description: Converts quantitative release-risk drivers into a prioritized mitigation plan with owners, sequencing, acceptance checks, and rollback controls.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Jira project key such as ENG.
+        releaseName:
+          title: Release name
+          type: string
+          required: false
+          description: Optional release name or version.
+    - key: explain-release-var
+      name: Explain release value at risk
+      function: explainReleaseVar
+      actionVerb: GET
+      description: Explains the quantitative Release Value-at-Risk model, assumptions, confidence interval, and how each contributing factor should be interpreted.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Optional project key to make the explanation concrete.
+  function:
+    - key: ui-resolver
+      handler: index.uiResolver
+    - key: analyzeReleaseRisk
+      handler: index.analyzeReleaseRisk
+    - key: traceReleaseBlastRadius
+      handler: index.traceReleaseBlastRadius
+    - key: draftMitigationPlan
+      handler: index.draftMitigationPlan
+    - key: explainReleaseVar
+      handler: index.explainReleaseVar
+resources:
+  - key: main
+    path: src/frontend.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - read:confluence-content.all
+    - read:graph:issue:jira
+    - read:graph:page:confluence
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:pull-request:external
+    - read:graph:deployment:external
+app:
+  runtime:
+    name: nodejs22.x

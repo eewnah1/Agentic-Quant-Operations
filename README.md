@@ -1,0 +1,69 @@
+# Agentic Quant Operations
+
+A unified, low-cost agentic quantitative-operations platform differentiated into five hackathon submissions. The design intentionally reuses one deterministic quantitative core while exposing each sponsor-required surface independently.
+
+## Architecture
+
+```text
+┌────────────────────────────────────────────────────────────┐
+│ Agentic Quant Operations monorepo                          │
+├────────────────────────────────────────────────────────────┤
+│ aqo_core                                                   │
+│ ├─ market data loading with deterministic fallback         │
+│ ├─ technical, risk, backtest and portfolio analytics       │
+│ ├─ auditable multi-agent orchestration                     │
+│ └─ OpenAI-compatible inference abstraction                 │
+├────────────────────────────────────────────────────────────┤
+│ apps/nebius       Research copilot dashboard               │
+│ apps/twilio       Voice-first market/risk assistant        │
+│ apps/agentic-web  Browser-executable open agent network    │
+│ apps/cloud9       Original esports event mini-game         │
+│ apps/codegeist    Atlassian Forge/Rovo/MCP release copilot │
+└────────────────────────────────────────────────────────────┘
+```
+
+Cost controls:
+
+- one public monorepo and one shared backend instead of five separate platforms
+- deterministic local analytics as the default path
+- sponsor/free-credit LLM inference only where the rules require or reward it
+- GitHub Actions for repeatable CI instead of repeated manual validation
+- Transwarp compute/storage/inference can be used for heavier quantitative jobs without GPU spend here
+- no child agents, duplicate deployments, paid market data, or always-on GPU requirements
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+uvicorn api:app --host 0.0.0.0 --port 8000
+```
+
+Open:
+
+- `/nebius/` — quantitative research copilot
+- `/agentic/` — open agentic web site
+- `/cloud9/` — browser mini-game
+- `/docs` — API schema
+- `/twilio/twiml` — Twilio Conversation Relay entrypoint
+
+## Inference configuration
+
+The shared core checks these providers in order. None are required for deterministic local operation:
+
+1. `NEBIUS_API_KEY` with `https://api.tokenfactory.nebius.com/v1/`
+2. Transwarp TokenHub through `OPENAI_API_KEY`
+3. Omniakey through `openAI2_API_KEY`
+
+Set `NEBIUS_MODEL`, `TRANSWARP_MODEL`, or `OMNIAKEY_MODEL` to override model defaults. Never expose keys in browser JavaScript.
+
+## Hackathon documentation
+
+- [Codegeist: QuantRelease](apps/codegeist/README.md)
+- [Nebius: QuantOps research copilot](docs/nebius.md)
+- [Twilio: voice trading/risk assistant](docs/twilio.md)
+- [Cloud9: Clutch Control mini-game](docs/cloud9.md)
+- [Open Agentic Web: portable quant network](docs/agentic-web.md)
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

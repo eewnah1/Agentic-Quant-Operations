@@ -1,0 +1,64 @@
+{
+  "brand": "QuantOps Open Agentic Web",
+  "networks": [
+    {
+      "name": "quant_ops",
+      "front_man": "quant_ops_assistant",
+      "hocon": "./quant_ops.network.json",
+      "description": "Portable browser-executed quantitative research network with grounded market analysis, portfolio risk, watchlist control and scenario capture.",
+      "tags": ["agentic-web", "quantitative-research", "browser-runtime"],
+      "sample_queries": [
+        "Analyze SPY, QQQ and AAPL and explain the portfolio risk.",
+        "Update my watchlist to SPY, TLT, GLD and NVDA.",
+        "Save the current analysis as baseline risk scenario."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "/api/llm",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.openai.com/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "allow_origins": [],
+    "deny_origins": [],
+    "note": "This publication is self-contained. Peer-origin contact requires explicit visitor approval and is disabled by default."
+  },
+  "theme": {
+    "primary": "#2563eb"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "quant_ops",
+        "front_man": "quant_ops_assistant",
+        "aliases": ["quant_ops", "quant_ops_assistant"],
+        "url": "quant_ops"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "agentTools": [
+      "get_market_state",
+      "analyze_market",
+      "update_watchlist",
+      "save_scenario"
+    ]
+  }
+}
