@@ -66,6 +66,12 @@ Set `NEBIUS_MODEL`, `TRANSWARP_MODEL`, or `OMNIAKEY_MODEL` to override model def
 - [Cloud9: Clutch Control mini-game](docs/cloud9.md)
 - [Open Agentic Web: portable quant network](docs/agentic-web.md)
 
+## Legal and support
+
+- [Privacy policy](PRIVACY.md)
+- [Terms of service](TERMS.md)
+- [Project issue tracker](https://github.com/eewnah1/Agentic-Quant-Operations/issues)
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
