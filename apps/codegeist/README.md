@@ -77,23 +77,23 @@ Manifest structure has been validated locally with the Forge manifest validator.
 ## Current validation status
 
 - Forge CLI lint: passed with one forward-compatible `app.rovo` metadata warning that becomes mandatory only after the hackathon deadline.
-- Development deploy: successful.
+- Production deployment: successful as QuantRelease `2.1.0`.
+- Distribution: public sharing enabled with active Jira and Confluence distribution products.
 - Demo-site installation: successful in Jira and Confluence on `one-atlas-f3v8b.atlassian.net`.
 - Demo evidence: seeded PLAT release risk issues and a `PLAT Release Rollback Runbook` Confluence page.
+- Legal/support artifacts: [privacy policy](../../PRIVACY.md), [terms](../../TERMS.md), and public issue tracker are linked from the repository root.
 
-## Deployment instructions
+## Judge evaluation workflow
 
-After authenticating with the Atlassian Forge CLI:
+1. Open the judge distribution link supplied in the Devpost additional-information form.
+2. Sign in as an Atlassian cloud site administrator, choose the test cloud site, install the production app, and approve the read-only scopes.
+3. In Jira, open a software project and select **QuantRelease** in project navigation.
+4. Open a Jira issue and expand the **Release risk** panel.
+5. In Rovo, choose or mention QuantRelease and ask one of the grounded release questions below.
 
-```bash
-cd apps/codegeist
-npm install
-forge register
-forge deploy
-forge install --demo-site
-```
+No separate account, password, API key, external service configuration, or demo data import is required. The app reads the judge site's own Jira, Confluence, and Teamwork Graph evidence; sparse evidence lowers confidence rather than being hidden.
 
-Then open a Jira project and select **QuantRelease** in project navigation. The issue panel appears as **Release risk** on Jira work items. In Rovo, ask:
+In Rovo, ask:
 
 - “Is this release safe to ship?”
 - “Quantify release value at risk for this project”
