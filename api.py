@@ -93,10 +93,15 @@ def twiml() -> Response:
 
 
 def _voice_answer(text: str) -> str:
+    stop = {
+        "A", "AN", "AND", "ARE", "AT", "FOR", "FROM", "HOW", "IN", "IS", "IT", "ME", "OF", "ON", "OR", "THE",
+        "TO", "WHAT", "WHEN", "WITH", "SHOW", "TELL", "ABOUT", "RISK", "RISKS", "PRICE", "MARKET", "STOCK", "STOCKS",
+        "ANALYZE", "ANALYSIS", "CHECK", "LOOK", "PLEASE", "SPYDER", "TICKER", "TICKERS", "PORTFOLIO", "MOMENTUM",
+    }
     symbols = []
-    for token in text.replace(",", " ").split():
-        clean = "".join(ch for ch in token if ch.isalnum() or ch in ".-").upper()
-        if 1 <= len(clean) <= 5 and clean.isalpha() and clean not in {"THE", "AND", "FOR", "WHAT", "RISK", "SPYDER"}:
+    for token in re.findall(r"\b[A-Z][A-Z.-]{0,5}\b", text.upper()):
+        clean = token.strip(".-")
+        if 1 <= len(clean) <= 5 and clean.isalpha() and clean not in stop and clean not in symbols:
             symbols.append(clean)
     if not symbols:
         symbols = ["SPY", "QQQ"]
@@ -148,17 +153,18 @@ from fastapi import Request
 from fastapi.responses import StreamingResponse
 
 
-def _configured_upstream() -> dict[str, str] | None:
+def _configured_upstreams() -> list[dict[str, str]]:
     providers = [
         ("NEBIUS_API_KEY", os.getenv("NEBIUS_BASE_URL", "https://api.tokenfactory.nebius.com/v1/"), os.getenv("NEBIUS_MODEL", "moonshotai/Kimi-K2.5")),
         ("OPENAI_API_KEY", os.getenv("TRANSWARP_TOKENHUB_BASE_URL", "https://console.transwarp-cloud.com/tokenhub/v1"), os.getenv("TRANSWARP_MODEL", "GLM-5.3-Flash")),
         ("openAI2_API_KEY", os.getenv("OMNIAKEY_BASE_URL", "https://api.omniakey.com/v1"), os.getenv("OMNIAKEY_MODEL", "gemini-3.8-flash")),
     ]
+    configured = []
     for key_name, base, model in providers:
         key = os.getenv(key_name)
         if key:
-            return {"key": key, "base": base.rstrip("/"), "model": model}
-    return None
+            configured.append({"key": key, "base": base.rstrip("/"), "model": model})
+    return configured
 
 
 def _sse(payload: dict) -> str:
@@ -219,31 +225,31 @@ def _mock_completion_chunks(body: dict):
 
 
 async def _proxy_or_mock_stream(body: dict):
-    upstream = _configured_upstream()
-    if not upstream:
+    upstreams = _configured_upstreams()
+    if not upstreams:
         for chunk in _mock_completion_chunks(body):
             yield chunk
         return
     import httpx
 
-    mapped = dict(body)
-    if mapped.get("model") in {"quant-ops-default", "neuro-san-mock", ""}:
-        mapped["model"] = upstream["model"]
-    headers = {"Authorization": "Bearer " + upstream["key"], "Content-Type": "application/json"}
-    try:
-        async with httpx.AsyncClient(timeout=90) as client:
-            async with client.stream("POST", upstream["base"] + "/chat/completions", headers=headers, json=mapped) as response:
-                if response.status_code >= 400:
-                    # Fall back to deterministic execution rather than exposing provider details.
-                    for chunk in _mock_completion_chunks(body):
-                        yield chunk
+    for upstream in upstreams:
+        mapped = dict(body)
+        if mapped.get("model") in {"quant-ops-default", "neuro-san-mock", ""}:
+            mapped["model"] = upstream["model"]
+        headers = {"Authorization": "Bearer " + upstream["key"], "Content-Type": "application/json"}
+        try:
+            async with httpx.AsyncClient(timeout=90) as client:
+                async with client.stream("POST", upstream["base"] + "/chat/completions", headers=headers, json=mapped) as response:
+                    if response.status_code >= 400:
+                        continue
+                    async for line in response.aiter_lines():
+                        if line:
+                            yield line + "\n\n"
                     return
-                async for line in response.aiter_lines():
-                    if line:
-                        yield line + "\n\n"
-    except Exception:
-        for chunk in _mock_completion_chunks(body):
-            yield chunk
+        except Exception:
+            continue
+    for chunk in _mock_completion_chunks(body):
+        yield chunk
 
 
 @app.post("/api/llm/chat/completions")

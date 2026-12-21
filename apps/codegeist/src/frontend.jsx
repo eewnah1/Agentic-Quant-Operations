@@ -20,7 +20,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
-const card = xcss({ backgroundColor: 'elevation.surface', borderColor: 'color.border', borderWidth: 'border.width', borderStyle: 'solid', borderRadius: 'border.radius.200', padding: 'space.200' });
+const card = xcss({ backgroundColor: 'elevation.surface', borderColor: 'color.border', borderWidth: 'border.width', borderStyle: 'solid', borderRadius: 'radius.medium', padding: 'space.200' });
 
 function verdictAppearance(verdict) {
   if (verdict === 'HOLD RELEASE') return 'removed';
@@ -32,9 +32,9 @@ function Metric({ label, value, detail }) {
   return (
     <Box xcss={card}>
       <Stack space="space.050">
-        <Text size="small" tone="subtle">{label}</Text>
+        <Text size="small" color="color.text.subtle">{label}</Text>
         <Heading size="medium">{value}</Heading>
-        {detail ? <Text size="small" tone="subtle">{detail}</Text> : null}
+        {detail ? <Text size="small" color="color.text.subtle">{detail}</Text> : null}
       </Stack>
     </Box>
   );
@@ -75,7 +75,7 @@ function RiskDashboard({ data }) {
       <Inline spread="space-between" alignBlock="center">
         <Stack space="space.050">
           <Heading size="large">QuantRelease command center</Heading>
-          <Text tone="subtle">Quantitative release-risk evidence for {data.releaseName}{data.projectKey ? ` in ${data.projectKey}` : ''}</Text>
+          <Text color="color.text.subtle">Quantitative release-risk evidence for {data.releaseName}{data.projectKey ? ` in ${data.projectKey}` : ''}</Text>
         </Stack>
         <Lozenge appearance={verdictAppearance(analysis.verdict)}>{analysis.verdict}</Lozenge>
       </Inline>
@@ -91,9 +91,9 @@ function RiskDashboard({ data }) {
 
       <Box xcss={card}>
         <Stack space="space.150">
-          <Inline spread="space-between"><Strong>Model confidence</Strong><Badge text={analysis.dataSufficiency} /></Inline>
+          <Inline spread="space-between"><Strong>Model confidence</Strong><Badge>{analysis.dataSufficiency}</Badge></Inline>
           <ProgressBar value={analysis.dataSufficiency / 100} />
-          <Text size="small" tone="subtle">Confidence rises as Jira, Confluence and Teamwork Graph evidence coverage improves.</Text>
+          <Text size="small" color="color.text.subtle">Confidence rises as Jira, Confluence and Teamwork Graph evidence coverage improves.</Text>
         </Stack>
       </Box>
 
@@ -102,7 +102,7 @@ function RiskDashboard({ data }) {
           <LineChart title="Risk factor decomposition" subtitle="Deterministic quantitative factor scores" data={factorChart} xAccessor="factor" yAccessor="score" height={280} />
         </Box>
         <Box xcss={card}>
-          <DonutChart title="Exposure composition" subtitle="Factor values before weighting" data={composition} labelAccessor="label" valueAccessor="value" height={280} />
+          <DonutChart title="Exposure composition" subtitle="Factor values before weighting" data={composition} colorAccessor="label" labelAccessor="label" valueAccessor="value" height={280} />
         </Box>
       </Inline>
 
@@ -153,7 +153,7 @@ function IssuePanel({ data }) {
       </Inline>
       <Text><Strong>{analysis.score}/100</Strong> composite · expected slip {analysis.expectedSlipDays}d · VaR95 {analysis.releaseVar95Days}d</Text>
       <ProgressBar value={analysis.score / 100} />
-      <Text size="small" tone="subtle">Teamwork Graph blast radius: {data.trace?.blastRadius || 'unavailable'} ({Math.round(data.trace?.couplingScore || 0)}/100 coupling)</Text>
+      <Text size="small" color="color.text.subtle">Teamwork Graph blast radius: {data.trace?.blastRadius || 'unavailable'} ({Math.round(data.trace?.couplingScore || 0)}/100 coupling)</Text>
       {analysis.recommendations.slice(0, 3).map((item) => <Text key={item}>• {item}</Text>)}
     </Stack>
   );
