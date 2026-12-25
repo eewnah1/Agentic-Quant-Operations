@@ -231,7 +231,7 @@ export function applyOutcome(state, event, action) {
         const deltaScore = 115 + next.combo * 24 + Math.round(difficulty * 18);
         next.score += deltaScore;
         next.gold += 420 + next.combo * 65 + difficulty * 35;
-        next.pressure = clamp(next.pressure + 7 + next.combo * 0.9 + difficulty * 0.55, 0, 110);
+        next.pressure = clamp(next.pressure + 7 + next.combo * 0.9 + difficulty * 0.55, 0, 100);
         next.tempo = clamp(next.tempo + 8);
         next.morale = clamp(next.morale + 5);
         next.vision = clamp(next.vision - 4);
@@ -265,10 +265,10 @@ export function applyOutcome(state, event, action) {
     }
     if (action === "trade") {
         next.gold += 130;
-        next.pressure = clamp(next.pressure + 2, 0, 110);
+        next.pressure = clamp(next.pressure + 2, 0, 100);
     }
     if (action === "press" && result.tier !== "bad") {
-        next.pressure = clamp(next.pressure + 3, 0, 110);
+        next.pressure = clamp(next.pressure + 3, 0, 100);
     }
 
     next.bestCombo = Math.max(next.bestCombo, next.combo);
