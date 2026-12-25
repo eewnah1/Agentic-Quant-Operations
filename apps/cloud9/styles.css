@@ -541,6 +541,7 @@ main {
 }
 
 .log div {
+    flex-shrink: 0;
     padding: 9px;
     border-left: 3px solid #315a82;
     background: #0a1829;
