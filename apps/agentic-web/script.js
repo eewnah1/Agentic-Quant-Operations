@@ -210,7 +210,7 @@ export class App {
     if (!this.output) return;
     const latest = this.latest;
     this.output.innerHTML = latest
-      ? `<strong>Latest run:</strong> ${latest.symbols.join(", ")} · risk ${latest.portfolioRiskScore}/100 · ${latest.inferenceProvider}<br>${latest.assets.map((a) => `${a.symbol}: ${a.verdict}`).join(" · ")}<br><span>${Object.keys(this.scenarios).length} saved scenario(s)</span>`
+      ? `<strong>Latest run:</strong> ${latest.symbols.join(", ")} · risk ${latest.portfolioRiskScore}/100 · ${latest.inferenceProvider}<table class="metrics"><thead><tr><th>Asset</th><th>Close</th><th>Trend</th><th>RSI</th><th>Sharpe</th><th>Verdict</th></tr></thead><tbody>${latest.assets.map((a) => `<tr><td><b>${a.symbol}</b></td><td>${a.close}</td><td>${a.trendScore}</td><td>${a.rsi14}</td><td>${a.sharpe}</td><td>${a.verdict}</td></tr>`).join("")}</tbody></table><span>${Object.keys(this.scenarios).length} saved scenario(s) · browser-local calculation, not financial advice</span>`
       : `<strong>No analysis yet.</strong> Run the network or ask the assistant. ${Object.keys(this.scenarios).length} saved scenario(s).`;
   }
 }

@@ -11,7 +11,7 @@ class SiteActions {
     });
     actions.register({
       name: "analyze_market",
-      description: "Run the same-origin quantitative multi-agent analysis for up to 8 ticker symbols. Returns deterministic technical, backtest, portfolio-risk and allocation evidence plus a committee memo. Use exact ticker symbols such as SPY, QQQ, AAPL, MSFT, NVDA, TLT, GLD or BTC-USD.",
+      description: "Run browser quantitative analysis for up to 8 ticker symbols using the public market-data snapshot when available, with labeled deterministic scenario data only as fallback. Returns technical, portfolio-risk and allocation evidence plus a research memo. Use exact ticker symbols such as SPY, QQQ, AAPL, MSFT, NVDA, TLT, GLD or BTC-USD.",
       effect: "read",
       inputSchema: {
         type: "object",
