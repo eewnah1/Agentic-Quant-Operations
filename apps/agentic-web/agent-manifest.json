@@ -15,8 +15,8 @@
     }
   ],
   "llm_router": {
-    "base_url": "/api/llm",
-    "publisher_funded": true,
+    "base_url": "https://api.openai.com/v1",
+    "publisher_funded": false,
     "mock": false,
     "byok_router": "https://api.openai.com/v1"
   },

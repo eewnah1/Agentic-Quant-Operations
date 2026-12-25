@@ -1,0 +1,8 @@
+{
+  "network": "quant_ops",
+  "front_man": "quant_ops_assistant",
+  "manifest": "../apps/agentic-web/agent-manifest.json",
+  "definition": "../apps/agentic-web/quant_ops.network.json",
+  "links": "../apps/agentic-web/links.json",
+  "profile": "worldwide-agentic-web-mvp/0.3"
+}
