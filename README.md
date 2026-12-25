@@ -44,11 +44,13 @@ Open:
 
 - `/nebius/` — quantitative research copilot
 - `/agentic/` — open agentic web site through the unified backend
-- `/cloud9/` — browser mini-game
+- `/cloud9/` — browser mini-game through the unified backend
 - `/docs` — API schema
 - `/twilio/twiml` — Twilio Conversation Relay entrypoint
 
 Static Open Agentic Web deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/agentic-web/ — official Stage 1 conformance result: PASS, with evidence in `docs/agentic-web-stage1-report.txt`. Its browser quantitative engine uses `apps/agentic-web/market-snapshot.json`, a public market-data snapshot refreshed by GitHub Actions, so no market-data server or paid data key is required.
+
+Static Cloud9 mini-game deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/cloud9/ — original dependency-free browser game with booth attract mode at `?booth=1`.
 
 ## Inference configuration
 
@@ -66,6 +68,7 @@ Set `NEBIUS_MODEL`, `TRANSWARP_MODEL`, or `OMNIAKEY_MODEL` to override model def
 - [Nebius: QuantOps research copilot](docs/nebius.md)
 - [Twilio: voice trading/risk assistant](docs/twilio.md)
 - [Cloud9: Clutch Control mini-game](docs/cloud9.md)
+- [AI-powered JetBrains workflow showcase](AI_SHOWCASE.md)
 - [Open Agentic Web: portable quant network](docs/agentic-web.md)
 
 ## Legal and support
@@ -76,4 +79,4 @@ Set `NEBIUS_MODEL`, `TRANSWARP_MODEL`, or `OMNIAKEY_MODEL` to override model def
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

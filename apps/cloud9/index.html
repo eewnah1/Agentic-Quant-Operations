@@ -1,42 +1,120 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clutch Control — Cloud9 Event Mini Game</title>
-<style>
-:root{--bg:#050914;--panel:#0b1526;--panel2:#101f35;--line:#1e3755;--blue:#54c8ff;--red:#ff5577;--gold:#ffd166;--green:#5cf2a4;--violet:#a78bfa;--text:#eef7ff;--muted:#91a7bd}*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui;background:radial-gradient(circle at 20% 0%,#143458 0,#050914 44%),var(--bg);color:var(--text);overflow-x:hidden}button{font:inherit}header{display:flex;justify-content:space-between;align-items:center;padding:20px clamp(16px,4vw,52px)}h1{margin:0;font-size:clamp(30px,4vw,54px);letter-spacing:-.05em}.tag{color:#bfe7ff;border:1px solid #2f618d;border-radius:999px;padding:8px 12px;background:#0a1d31}main{padding:0 clamp(16px,4vw,52px) 42px}.shell{display:grid;grid-template-columns:290px 1fr 300px;gap:16px}.panel{background:linear-gradient(180deg,#0d1b30f2,#081425f2);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 20px 70px #0008}.metric{margin-bottom:14px}.label{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:6px}.bar{height:10px;border-radius:99px;background:#132641;overflow:hidden}.fill{height:100%;border-radius:99px;background:var(--blue);transition:width .35s}.fill.gold{background:var(--gold)}.fill.green{background:var(--green)}.fill.red{background:var(--red)}.fill.violet{background:var(--violet)}#arena{position:relative;height:520px;border-radius:22px;border:1px solid #2a4d75;overflow:hidden;background:linear-gradient(135deg,#06101e,#10233b 55%,#081223);box-shadow:inset 0 0 80px #08101d,0 24px 90px #0009}#arena:before{content:"";position:absolute;inset:0;background:linear-gradient(45deg,transparent 48%,#2b5f8e55 49%,#2b5f8e55 51%,transparent 52%),linear-gradient(-45deg,transparent 48%,#2b5f8e30 49%,#2b5f8e30 51%,transparent 52%);opacity:.7}.base,.obj{position:absolute;border-radius:16px;display:grid;place-items:center;font-weight:900;text-shadow:0 2px 8px #000;transition:transform .25s,box-shadow .25s}.base{width:78px;height:78px}.blue{left:28px;bottom:28px;background:#0f75bd;box-shadow:0 0 30px #1396e6}.red{right:28px;top:28px;background:#9f2440;box-shadow:0 0 30px #e63862}.obj{width:70px;height:70px;border:2px solid #ffffff22;background:#162b46;color:#d7ecff}.obj.hot{border-color:var(--gold);box-shadow:0 0 34px #ffd16699;transform:scale(1.08)}#units{position:absolute;inset:0}.unit{position:absolute;width:22px;height:22px;border-radius:50%;transition:left .5s,top .5s,opacity .3s;box-shadow:0 0 16px currentColor}.unit.blue{background:var(--blue);color:var(--blue)}.unit.red{background:var(--red);color:var(--red)}#eventCard{position:absolute;left:50%;top:28px;transform:translateX(-50%);width:min(620px,calc(100% - 32px));background:#08152acc;border:1px solid #416d99;border-radius:18px;padding:14px;backdrop-filter:blur(12px)}#eventCard h2{font-size:21px;margin:0 0 6px}#eventCard p{margin:0;color:#bed0e3}.timer{font-size:34px;font-weight:900;letter-spacing:-.04em}.score{font-size:22px;font-weight:800}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.action{border:1px solid #315a82;background:#102943;color:#eaf6ff;border-radius:14px;padding:13px;text-align:left;cursor:pointer;transition:.15s}.action:hover:not(:disabled){transform:translateY(-2px);border-color:var(--blue);box-shadow:0 10px 24px #0b78bd33}.action:disabled{opacity:.35;cursor:not-allowed}.action b{display:block;font-size:16px}.action span{color:#9bb3c9;font-size:12px}.log{height:310px;overflow:auto;display:flex;flex-direction:column;gap:8px;font-size:13px}.log div{padding:8px;border-left:3px solid #315a82;background:#0a1829;border-radius:0 8px 8px 0;color:#b8ccdf}.good{border-color:var(--green)!important}.bad{border-color:var(--red)!important}.mid{border-color:var(--gold)!important}#overlay{position:absolute;inset:0;background:#020710ee;display:grid;place-items:center;z-index:4}.modal{width:min(680px,92%);background:#0b182b;border:1px solid #315a82;border-radius:24px;padding:28px;box-shadow:0 30px 100px #000}.modal h2{font-size:34px;margin:0 0 10px}.modal li{color:#b8ccdf;margin:7px 0}.bigbtn{border:0;border-radius:14px;padding:14px 18px;background:linear-gradient(135deg,var(--blue),#9ee8ff);color:#03111f;font-weight:900;cursor:pointer;margin-top:16px}.mini{font-size:12px;color:#7890a8}.kbd{border:1px solid #41617f;border-bottom-width:3px;border-radius:6px;padding:1px 5px;background:#10233a;color:#dff2ff;font-size:11px}@media(max-width:1100px){.shell{grid-template-columns:1fr}#arena{height:470px}.log{height:180px}}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description"
+          content="Clutch Control: an original booth-friendly esports shot-calling mini-game built with JetBrains WebStorm.">
+    <title>Clutch Control — Event Mini Game</title>
+    <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<header><div><h1>Clutch Control</h1><div class="mini">an original 90-second esports decision game</div></div><span class="tag">Cloud9 × JetBrains Event Mini Game</span></header>
-<main><div class="shell">
-<aside class="panel"><div class="timer" id="timer">90.0</div><div class="mini">seconds remaining</div><hr style="border-color:#1c3652"><div class="metric"><div class="label"><span>Gold lead</span><b id="goldText">0</b></div><div class="bar"><div class="fill gold" id="goldBar" style="width:50%"></div></div></div><div class="metric"><div class="label"><span>Tempo</span><b id="tempoText">50</b></div><div class="bar"><div class="fill" id="tempoBar" style="width:50%"></div></div></div><div class="metric"><div class="label"><span>Vision</span><b id="visionText">50</b></div><div class="bar"><div class="fill violet" id="visionBar" style="width:50%"></div></div></div><div class="metric"><div class="label"><span>Morale</span><b id="moraleText">50</b></div><div class="bar"><div class="fill green" id="moraleBar" style="width:50%"></div></div></div><div class="metric"><div class="label"><span>Nexus pressure</span><b id="pressureText">0</b></div><div class="bar"><div class="fill red" id="pressureBar" style="width:0%"></div></div></div><div class="score">Score <span id="score">0</span></div><div class="mini">Streak <span id="streak">0</span> · Best <span id="best">0</span></div></aside>
-<section id="arena"><div id="units"></div><div class="base blue">BLUE</div><div class="base red">RED</div><div class="obj" style="left:48%;top:46%" data-obj="dragon">DRG</div><div class="obj" style="left:64%;top:28%" data-obj="baron">BRN</div><div class="obj" style="left:34%;top:64%" data-obj="tower">TWR</div><div id="eventCard"><h2 id="eventTitle">Draft complete</h2><p id="eventText">Choose your first macro call.</p><div class="actions"><button class="action" data-action="contest"><b>Contest</b><span>fight the objective · best with tempo/vision</span></button><button class="action" data-action="trade"><b>Trade map</b><span>cross-map value · best when behind</span></button><button class="action" data-action="reset"><b>Reset & ward</b><span>restore morale and vision</span></button><button class="action" data-action="press"><b>Press advantage</b><span>convert lead into pressure</span></button></div></div><div id="overlay"><div class="modal"><span class="tag">Original browser mini-game</span><h2>Make the winning macro call.</h2><p>You are the shot-caller in a compressed best-of-one. Every few seconds a new objective or teamfight window opens. Read tempo, vision, morale, and gold lead, then choose the correct macro response.</p><ul><li><span class="kbd">1</span> Contest · <span class="kbd">2</span> Trade · <span class="kbd">3</span> Reset · <span class="kbd">4</span> Press</li><li>Correct reads build streaks, pressure and score.</li><li>Bad fights collapse morale. Passive play lets the red team scale.</li></ul><button class="bigbtn" id="start">Start round</button><p class="mini">No third-party game assets. Built as an original event booth game.</p></div></div></section>
-<aside class="panel"><h3>Coach feed</h3><div class="log" id="log"></div></aside>
-</div></main>
-<script>
-const S={t:90,active:false,gold:0,tempo:50,vision:50,morale:50,pressure:0,score:0,streak:0,best:+localStorage.getItem('clutch-best')||0,event:null,timer:null,units:[]};
-const events=[
- {obj:'dragon',title:'Infernal objective spawning',hint:'Red is hovering. Vision makes the fight readable.',need:'contest'},
- {obj:'baron',title:'Baron window opens',hint:'A rushed call can win the game—or throw it.',need:'press'},
- {obj:'tower',title:'Side tower exposed',hint:'Cross-map trading can create pressure without fighting.',need:'trade'},
- {obj:'dragon',title:'Opponent starts objective',hint:'You need information before committing.',need:'reset'},
- {obj:'baron',title:'Enemy jungler spotted',hint:'A numbers advantage is available for seconds.',need:'contest'},
- {obj:'tower',title:'Minions crash top side',hint:'Convert tempo before the wave is cleared.',need:'press'},
-];
-const $=id=>document.getElementById(id);const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function log(txt,cls='mid'){const d=document.createElement('div');d.className=cls;d.textContent=txt;$('log').prepend(d)}
-function spawnUnits(){const u=$('units');u.innerHTML='';S.units=[];for(let i=0;i<5;i++){for(const side of ['blue','red']){const e=document.createElement('div');e.className='unit '+side;u.appendChild(e);S.units.push({e,side,phase:Math.random()*6.28,lane:i})}}moveUnits()}
-function moveUnits(){S.units.forEach(u=>{const t=performance.now()/1000+u.phase,shift=(S.tempo-50)/4;if(u.side==='blue'){u.e.style.left=(18+u.lane*8+Math.sin(t)*3+shift)+'%';u.e.style.top=(78-u.lane*8+Math.cos(t)*3-shift)+'%'}else{u.e.style.left=(72-u.lane*5+Math.sin(t)*3-shift)+'%';u.e.style.top=(18+u.lane*8+Math.cos(t)*3+shift)+'%'}});if(S.active)requestAnimationFrame(moveUnits)}
-function metrics(){[['gold',S.gold],['tempo',S.tempo],['vision',S.vision],['morale',S.morale],['pressure',S.pressure]].forEach(([k,v])=>{const pct=k==='gold'?clamp(50+v/120,0,100):clamp(v,0,100);$(k+'Bar').style.width=pct+'%';$(k+'Text').textContent=Math.round(v)});$('score').textContent=S.score;$('streak').textContent=S.streak;$('best').textContent=S.best;$('timer').textContent=S.t.toFixed(1)}
-function pickEvent(){S.event=events[Math.floor(Math.random()*events.length)];$('eventTitle').textContent=S.event.title;$('eventText').textContent=S.event.hint;document.querySelectorAll('.obj').forEach(o=>o.classList.toggle('hot',o.dataset.obj===S.event.obj));setTimeout(()=>{if(S.active){resolve('timeout')}},5200)}
-function correct(action){const e=S.event;if(!e)return false;if(action==='timeout')return false;if(action===e.need)return true;if(e.need==='contest'&&action==='press'&&S.tempo>68&&S.vision>58)return true;if(e.need==='press'&&action==='contest'&&S.gold>1200)return true;if(e.need==='trade'&&action==='reset'&&S.morale<28)return true;return false}
-function resolve(action){if(!S.active||!S.event)return;const good=correct(action);if(good){S.streak++;const bonus=100+S.streak*25+Math.round(S.tempo/2);S.score+=bonus;S.gold+=420+S.streak*60;S.pressure+=13+S.streak;S.tempo=clamp(S.tempo+8,0,100);S.morale=clamp(S.morale+5,0,100);S.vision=clamp(S.vision-4,0,100);log(`Good ${action}: +${bonus}. The map opens up.`,'good')}else{S.streak=0;S.score=Math.max(0,S.score-45);S.gold-=300;S.pressure=Math.max(0,S.pressure-7);S.tempo=clamp(S.tempo-11,0,100);S.morale=clamp(S.morale-13,0,100);S.vision=clamp(S.vision-6,0,100);log(action==='timeout'?'Hesitation: red takes the space.':'Wrong read: red punishes the call.','bad')}
- if(action==='reset'){S.vision=clamp(S.vision+14,0,100);S.morale=clamp(S.morale+8,0,100)}if(action==='trade'){S.pressure+=4;S.gold+=120}
- if(S.pressure>=100)return end(true);S.event=null;metrics();setTimeout(()=>{if(S.active)pickEvent()},450)}
-function tick(){if(!S.active)return;S.t-=.1;S.tempo=clamp(S.tempo-0.12,0,100);S.vision=clamp(S.vision-0.08,0,100);if(S.t<=0)return end(false);metrics()}
-function start(){Object.assign(S,{t:90,active:true,gold:0,tempo:52,vision:52,morale:56,pressure:0,score:0,streak:0,event:null});$('overlay').style.display='none';$('log').innerHTML='';log('Round started. Read the map, shot-caller.');clearInterval(S.timer);S.timer=setInterval(tick,100);spawnUnits();pickEvent();metrics()}
-function end(win){S.active=false;clearInterval(S.timer);const final=S.score+Math.round(S.pressure*4)+Math.max(0,Math.round(S.gold/20));if(final>S.best){S.best=final;localStorage.setItem('clutch-best',final)}$('overlay').style.display='grid';$('overlay').innerHTML=`<div class="modal"><span class="tag">${win?'Victory conversion':'Round complete'}</span><h2>${win?'You closed the game.':'Final score: '+final}</h2><p>${win?'Pressure hit 100%. Your macro chain converted into a nexus finish.':'The clock expired. Your best macro sequences are scored below.'}</p><ul><li>Score: <b>${final}</b></li><li>Gold lead: <b>${Math.round(S.gold)}</b></li><li>Pressure: <b>${Math.round(S.pressure)}%</b></li><li>Best: <b>${S.best}</b></li></ul><button class="bigbtn" onclick="location.reload()">Play again</button></div>`}
-document.querySelectorAll('.action').forEach(b=>b.onclick=()=>resolve(b.dataset.action));document.addEventListener('keydown',e=>{if(!S.active)return;const map={'1':'contest','2':'trade','3':'reset','4':'press'};if(map[e.key])resolve(map[e.key])});$('start').onclick=start;metrics();
-</script>
-</body></html>
+<header>
+    <div>
+        <p class="eyebrow">Original browser mini-game</p>
+        <h1>Clutch Control</h1>
+        <div class="subhead">a 90-second esports shot-calling challenge</div>
+    </div>
+    <div class="header-actions">
+        <span class="tag">Cloud9 × JetBrains event build</span>
+        <button id="soundToggle" class="icon-button" type="button" aria-pressed="true">Sound on</button>
+    </div>
+</header>
+<main>
+    <div class="shell">
+        <aside class="panel metrics-panel" aria-label="Round metrics">
+            <div class="timer-row">
+                <div class="timer" id="timer">90.0</div>
+                <div class="mini">seconds remaining</div>
+            </div>
+            <div class="metric" data-metric="gold">
+                <div class="label"><span>Gold lead</span><b id="goldText">0</b></div>
+                <div class="bar">
+                    <div class="fill gold" id="goldBar"></div>
+                </div>
+            </div>
+            <div class="metric" data-metric="tempo">
+                <div class="label"><span>Tempo</span><b id="tempoText">50</b></div>
+                <div class="bar">
+                    <div class="fill blue" id="tempoBar"></div>
+                </div>
+            </div>
+            <div class="metric" data-metric="vision">
+                <div class="label"><span>Vision</span><b id="visionText">50</b></div>
+                <div class="bar">
+                    <div class="fill violet" id="visionBar"></div>
+                </div>
+            </div>
+            <div class="metric" data-metric="morale">
+                <div class="label"><span>Morale</span><b id="moraleText">50</b></div>
+                <div class="bar">
+                    <div class="fill green" id="moraleBar"></div>
+                </div>
+            </div>
+            <div class="metric" data-metric="pressure">
+                <div class="label"><span>Core pressure</span><b id="pressureText">0</b></div>
+                <div class="bar">
+                    <div class="fill red" id="pressureBar"></div>
+                </div>
+            </div>
+            <div class="score-row">
+                <div><span class="mini">Score</span><b id="score">0</b></div>
+                <div><span class="mini">Combo</span><b id="combo">0×</b></div>
+                <div><span class="mini">Best</span><b id="best">0</b></div>
+            </div>
+            <div class="guide">
+                <h3>Read the map</h3>
+                <p><b>Contest</b> when information and tempo are strong. <b>Trade</b> when fighting is bad. <b>Reset</b>
+                    when morale or vision is low. <b>Press</b> only when the lead is real.</p>
+            </div>
+        </aside>
+
+        <section id="arena" aria-label="Clutch Control game arena">
+            <div class="lane lane-a"></div>
+            <div class="lane lane-b"></div>
+            <div class="lane lane-c"></div>
+            <div id="units"></div>
+            <div class="base blue-base">BLUE</div>
+            <div class="base red-base">RED</div>
+            <div class="obj" data-obj="aegis" style="left:49%;top:47%">AEG</div>
+            <div class="obj" data-obj="relay" style="left:66%;top:27%">REL</div>
+            <div class="obj" data-obj="forge" style="left:32%;top:67%">FRG</div>
+            <div id="eventCard" class="event-card" aria-live="polite">
+                <div class="event-topline"><span id="objectivePill">standby</span><span id="eventClock">--</span></div>
+                <h2 id="eventTitle">Draft complete</h2>
+                <p id="eventText">Choose your first macro call.</p>
+                <div class="actions" id="actions"></div>
+            </div>
+            <div id="toast" class="toast" aria-live="polite"></div>
+            <div id="overlay">
+                <div class="modal">
+                    <span class="tag">Original booth game</span>
+                    <h2>Make the winning macro call.</h2>
+                    <p>You are the shot-caller in a compressed best-of-one. Every few seconds a new objective or fight
+                        window opens. Read gold, tempo, vision, morale and core pressure, then choose the correct
+                        response.</p>
+                    <ul>
+                        <li><span class="kbd">1</span> Contest · <span class="kbd">2</span> Trade · <span
+                                class="kbd">3</span> Reset · <span class="kbd">4</span> Press
+                        </li>
+                        <li>Clean reads build combo, core pressure and score.</li>
+                        <li>Bad fights collapse morale. Passive play lets red scale.</li>
+                    </ul>
+                    <button class="bigbtn" id="start" type="button">Start round</button>
+                    <p class="mini" id="boothNote">No third-party game assets. Touch, keyboard and booth attract mode
+                        supported.</p>
+                </div>
+            </div>
+        </section>
+
+        <aside class="panel coach-panel">
+            <h3>Coach feed</h3>
+            <div class="log" id="log" aria-live="polite"></div>
+            <h3>Local leaderboard</h3>
+            <ol id="leaderboard" class="leaderboard"></ol>
+        </aside>
+    </div>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

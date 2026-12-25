@@ -27,6 +27,16 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npx esbuild src/frontend.jsx --bundle --outfile=/tmp/frontend-test.js --log-level=error
+  cloud9-game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check apps/cloud9/game.js
+      - run: node --check apps/cloud9/app.js
+      - run: node apps/cloud9/tests/engine.test.mjs
   agentic-web-static:
     runs-on: ubuntu-latest
     steps:
