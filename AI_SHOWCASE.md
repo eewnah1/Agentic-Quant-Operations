@@ -77,6 +77,7 @@ WebStorm was used as the final implementation environment rather than treating t
 - ran the WebStorm formatter over `apps/cloud9`,
 - ran WebStorm static inspection scoped to `apps/cloud9`,
 - used project navigation to keep the browser layer and pure engine separated,
+- committed a WebStorm run configuration for the deterministic Cloud9 engine tests,
 - checked that CI performs the same syntax and engine validation locally and remotely.
 
 Command evidence is summarized in [`docs/cloud9-jetbrains-evidence.md`](docs/cloud9-jetbrains-evidence.md).

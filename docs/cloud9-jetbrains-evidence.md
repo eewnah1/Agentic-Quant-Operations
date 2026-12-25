@@ -6,7 +6,7 @@ This note records the JetBrains-tool validation used for the Cloud9 x JetBrains 
 
 - IDE: **WebStorm 2026.3.2**, build `WS-263.9005.87`
 - Project: repository root opened as a WebStorm web module
-- Committed project evidence: `.idea/Agentic-Quant-Operations.iml`, `.idea/modules.xml`, `.idea/vcs.xml`, `.idea/.gitignore`
+- Committed project evidence: `.idea/Agentic-Quant-Operations.iml`, `.idea/modules.xml`, `.idea/vcs.xml`, `.idea/.gitignore`, and `.idea/runConfigurations/Cloud9_engine_tests.xml`
 - Scope reviewed: `apps/cloud9/index.html`, `styles.css`, `app.js`, `game.js`, and `tests/engine.test.mjs`
 
 ## Formatter execution
