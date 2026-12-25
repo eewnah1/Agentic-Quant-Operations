@@ -27,3 +27,28 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npx esbuild src/frontend.jsx --bundle --outfile=/tmp/frontend-test.js --log-level=error
+  agentic-web-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check apps/agentic-web/script.js
+      - run: node --check apps/agentic-web/site.js
+      - run: node --check apps/agentic-web/site-actions.js
+      - run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          for (const file of ['apps/agentic-web/agent-manifest.json','apps/agentic-web/quant_ops.network.json','apps/agentic-web/links.json','.well-known/agent-network.json']) {
+            const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (!data || typeof data !== 'object') throw new Error(`${file} is not a JSON object`);
+          }
+          const manifest = JSON.parse(fs.readFileSync('apps/agentic-web/agent-manifest.json', 'utf8'));
+          const network = JSON.parse(fs.readFileSync('apps/agentic-web/quant_ops.network.json', 'utf8'));
+          if (!manifest.networks?.length) throw new Error('manifest has no networks');
+          if (!network.tools?.some((tool) => tool.instructions)) throw new Error('network has no instructed agents');
+          if (!manifest.llm_router?.base_url && !manifest.llm_router?.byok_router) throw new Error('manifest has no router');
+          if (JSON.stringify(manifest).match(/sk-[A-Za-z0-9_-]{20,}/)) throw new Error('secret-like key in manifest');
+          console.log('agentic-web static artifacts valid');
+          NODE

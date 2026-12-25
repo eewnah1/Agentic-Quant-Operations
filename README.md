@@ -43,10 +43,12 @@ Live unified backend: https://agentic-quant-operations.onrender.com
 Open:
 
 - `/nebius/` — quantitative research copilot
-- `/agentic/` — open agentic web site
+- `/agentic/` — open agentic web site through the unified backend
 - `/cloud9/` — browser mini-game
 - `/docs` — API schema
 - `/twilio/twiml` — Twilio Conversation Relay entrypoint
+
+Static Open Agentic Web deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/agentic-web/ — official Stage 1 conformance result: PASS, with evidence in `docs/agentic-web-stage1-report.txt`.
 
 ## Inference configuration
 
