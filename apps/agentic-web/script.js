@@ -27,19 +27,42 @@ function round(value, digits = 2) {
   return Math.round((value + Number.EPSILON) * scale) / scale;
 }
 
-function browserQuantitativeAnalysis(symbols, days = 180) {
+let marketSnapshotPromise = null;
+
+function loadMarketSnapshot() {
+  if (!marketSnapshotPromise) {
+    marketSnapshotPromise = fetch("./market-snapshot.json")
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
+  }
+  return marketSnapshotPromise;
+}
+
+function browserQuantitativeAnalysis(symbols, days = 180, snapshot = null) {
   const market = {};
   for (const symbol of symbols) {
     const random = rng(hashSeed(symbol));
-    let price = 70 + (hashSeed(symbol) % 240);
-    const drift = 0.00015 + random() * 0.00075;
-    const vol = 0.008 + random() * 0.018;
-    const closes = [];
-    for (let i = 0; i < days; i += 1) {
-      const cycle = Math.sin((i / 23) + random() * 0.025) * 0.0015;
-      const shock = (random() - 0.5) * 2 * vol;
-      price *= 1 + drift + cycle + shock;
-      closes.push(price);
+    const snapshotPoints = snapshot?.symbols?.[symbol]?.points || [];
+    let closes = [];
+    let evidence = "Browser-local deterministic scenario series; use a validated live market-data source before financial decisions.";
+    if (snapshotPoints.length >= 80) {
+      const selected = snapshotPoints.slice(-days);
+      closes = selected.map((point) => Number(point.close)).filter((value) => Number.isFinite(value) && value > 0);
+      const last = selected.at(-1);
+      const date = last?.t ? new Date(last.t * 1000).toISOString().slice(0, 10) : "unknown date";
+      evidence = `Static public market-data snapshot sourced from Yahoo Finance, last close ${date}; not real-time and not financial advice.`;
+    }
+    if (closes.length < 80) {
+      let price = 70 + (hashSeed(symbol) % 240);
+      const drift = 0.00015 + random() * 0.00075;
+      const vol = 0.008 + random() * 0.018;
+      closes = [];
+      for (let i = 0; i < days; i += 1) {
+        const cycle = Math.sin((i / 23) + random() * 0.025) * 0.0015;
+        const shock = (random() - 0.5) * 2 * vol;
+        price *= 1 + drift + cycle + shock;
+        closes.push(price);
+      }
     }
     const returns = closes.slice(1).map((v, i) => v / closes[i] - 1);
     const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
@@ -71,7 +94,7 @@ function browserQuantitativeAnalysis(symbols, days = 180) {
       annual_volatility: round(annualVol, 3),
       momentum_20d: round(momentum20 * 100, 1),
       verdict,
-      evidence: "Browser-local deterministic scenario series; use a validated live market-data source before financial decisions.",
+      evidence,
     };
   }
   const rows = Object.values(market);
@@ -79,11 +102,11 @@ function browserQuantitativeAnalysis(symbols, days = 180) {
   const avgVol = rows.reduce((a, r) => a + r.annual_volatility, 0) / rows.length;
   const defensive = rows.filter((r) => r.verdict.includes("defensive")).length / rows.length;
   const portfolioRisk = Math.max(5, Math.min(95, avgVol * 135 + concentration * 18 + defensive * 22));
-  const memo = `Deterministic browser-local research memo: portfolio risk is ${round(portfolioRisk, 1)}/100 across ${rows.length} asset(s). The strongest construction is ${rows.slice().sort((a, b) => b.trend_score - a.trend_score)[0]?.symbol}; the largest defensive concern is ${rows.slice().sort((a, b) => b.annual_volatility - a.annual_volatility).at(-1)?.symbol}. This is an agentic-web quantitative demonstration, not investment advice.`;
+  const memo = `Browser-local research memo: portfolio risk is ${round(portfolioRisk, 1)}/100 across ${rows.length} asset(s). The strongest construction is ${rows.slice().sort((a, b) => b.trend_score - a.trend_score)[0]?.symbol}; the largest defensive concern is ${rows.slice().sort((a, b) => b.annual_volatility - a.annual_volatility).at(-1)?.symbol}. Calculations use the static public market-data snapshot when available and deterministic scenario data otherwise. This is an agentic-web quantitative demonstration, not investment advice.`;
   return {
     steps: [
       { output: market },
-      { output: { mode: "browser-local-deterministic" } },
+      { output: { mode: snapshot ? "browser-local-market-snapshot" : "browser-local-deterministic" } },
       { output: { portfolio_risk_score: round(portfolioRisk, 1), concentration, average_volatility: round(avgVol, 3) } },
       { output: { mode: "equal-risk illustrative allocation" } },
       { output: { memo, provider: "browser-local-quantitative-router" } },
@@ -110,7 +133,7 @@ export class App {
       assetUniverse: ["SPY", "QQQ", "DIA", "IWM", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TLT", "GLD", "BTC-USD", "ETH-USD"],
       facts: {
         purpose: "Browser-native quantitative research network with portable agent instructions and visitor-controlled inference.",
-        data: "Quantitative analysis runs in the browser. A same-origin market-data API is used when reachable; otherwise the site transparently uses a deterministic browser-local scenario series.",
+        data: "Quantitative analysis runs in the browser. A same-origin market-data API is used when reachable; otherwise the site uses a static public market-data snapshot, with deterministic scenario data only as a labeled fallback.",
         privacy: "AI provider keys stay in browser storage and are sent only to the selected inference router. Peer networks never receive them.",
         limits: "Educational research only; not financial advice. Maximum 8 symbols per run. Analysis can be stale or wrong and must be validated.",
       },
@@ -136,7 +159,10 @@ export class App {
         data = null;
       }
     }
-    if (!data) data = browserQuantitativeAnalysis(clean, 180);
+    if (!data) {
+      const snapshot = await loadMarketSnapshot();
+      data = browserQuantitativeAnalysis(clean, 180, snapshot);
+    }
     const market = data.steps?.[0]?.output || {};
     const risk = data.steps?.[2]?.output || {};
     const writer = data.steps?.[4]?.output || {};

@@ -48,7 +48,7 @@ Open:
 - `/docs` — API schema
 - `/twilio/twiml` — Twilio Conversation Relay entrypoint
 
-Static Open Agentic Web deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/agentic-web/ — official Stage 1 conformance result: PASS, with evidence in `docs/agentic-web-stage1-report.txt`.
+Static Open Agentic Web deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/agentic-web/ — official Stage 1 conformance result: PASS, with evidence in `docs/agentic-web-stage1-report.txt`. Its browser quantitative engine uses `apps/agentic-web/market-snapshot.json`, a public market-data snapshot refreshed by GitHub Actions, so no market-data server or paid data key is required.
 
 ## Inference configuration
 

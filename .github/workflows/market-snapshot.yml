@@ -1,0 +1,28 @@
+name: market-snapshot
+on:
+  schedule:
+    - cron: '20 0 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - run: python scripts/update_market_snapshot.py
+      - name: Commit refreshed snapshot
+        run: |
+          if git diff --quiet -- apps/agentic-web/market-snapshot.json; then
+            echo 'snapshot unchanged'
+          else
+            git config user.name 'H Tan'
+            git config user.email 'eewnah1@gmail.com'
+            git add apps/agentic-web/market-snapshot.json
+            git commit -m 'Refresh agentic web market snapshot'
+            git push
+          fi

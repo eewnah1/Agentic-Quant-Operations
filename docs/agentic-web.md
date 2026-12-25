@@ -13,7 +13,7 @@ Financial research is a high-value but high-risk agent use case: recommendations
 - no trading, order placement, credential export, or hidden server-side agent runtime exists;
 - the portable network is resolved data rather than executable instructions;
 - visitors choose the inference provider and key, including free-tier OpenAI-compatible providers;
-- the page remains useful without a model key because its deterministic quantitative scenario analysis runs locally in the browser.
+- the page remains useful without a model key because its quantitative analysis runs locally in the browser against a static public market-data snapshot, with deterministic scenario data only as a labeled fallback.
 
 ## Published artifacts
 
@@ -22,7 +22,8 @@ Financial research is a high-value but high-risk agent use case: recommendations
 - [`links.json`](../apps/agentic-web/links.json) — publisher-owned peer-link map
 - [`site.js`](../apps/agentic-web/site.js) — browser runtime wiring
 - [`site-actions.js`](../apps/agentic-web/site-actions.js) — declared local actions
-- [`script.js`](../apps/agentic-web/script.js) — visible page state and deterministic quantitative analysis
+- [`script.js`](../apps/agentic-web/script.js) — visible page state and browser quantitative analysis
+- [`market-snapshot.json`](../apps/agentic-web/market-snapshot.json) — versioned public market-data snapshot refreshed by GitHub Actions
 - [`.well-known/agent-network.json`](../.well-known/agent-network.json) — simple discovery pointer
 
 ## Agent capabilities
@@ -44,7 +45,7 @@ The same page state backs both human controls and agent actions, so tool output 
 - The peer policy is closed by default.
 - Site actions cannot place trades or move money.
 - Quantitative output is educational research software, not financial advice.
-- Static deployment uses deterministic browser-local scenario series when no same-origin market-data API is reachable and labels that limitation in tool output.
+- Static deployment uses a versioned public market-data snapshot when no same-origin market-data API is reachable, labels stale or non-real-time data in tool output, and falls back to deterministic scenario series only when a symbol is unavailable.
 
 ## Conformance evidence
 
@@ -69,6 +70,7 @@ This implementation doubles as a compact reference pattern for static open-agent
 3. implement a small browser action bridge around existing page state;
 4. use typed, bounded, user-visible actions instead of unrestricted DOM control;
 5. keep LLM credentials visitor-owned;
-6. validate with the official checker in CI or release documentation.
+6. validate with the official checker in CI or release documentation;
+7. refresh public market-data snapshots with a scheduled GitHub Action instead of running a paid market-data service.
 
-The pattern is intentionally inexpensive to operate: static hosting, no dedicated agent server, no always-on GPU, and no paid inference requirement for evaluating the deterministic quantitative workflow.
+The pattern is intentionally inexpensive to operate: static hosting, no dedicated agent server, no always-on GPU, no paid market-data service, and no paid inference requirement for evaluating the quantitative workflow.
