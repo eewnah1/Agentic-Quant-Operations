@@ -1,0 +1,5 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Cloud9 engine tests" type="NodeJSConfigurationType" path-to-js-file="apps/cloud9/tests/engine.test.mjs" working-dir="$PROJECT_DIR$">
+    <method v="2" />
+  </configuration>
+</component>
