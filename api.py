@@ -215,6 +215,8 @@ def twiml(request: Request) -> Response:
 async def twilio_gather(request: Request) -> Response:
     form = await _form_data(request)
     call_sid = str(form.get("CallSid") or secrets.token_hex(8))
+    direction = str(form.get("Direction") or "")
+    caller = str(form.get("To") or "") if direction.startswith("outbound") else str(form.get("From") or "")
     state = VOICE_SESSIONS.setdefault(
         call_sid,
         {
@@ -223,6 +225,7 @@ async def twilio_gather(request: Request) -> Response:
             "session_id": call_sid,
             "from": str(form.get("From") or ""),
             "to": str(form.get("To") or ""),
+            "caller": caller,
             "call_sid": call_sid,
         },
     )
@@ -242,7 +245,7 @@ async def twilio_gather(request: Request) -> Response:
     state["last_kind"] = str(result.get("kind") or "unknown")
     answer = str(result.get("text") or "I could not analyze that request.")
     if result.get("sms"):
-        caller = state.get("from")
+        caller = state.get("caller") or state.get("from")
         sms_body = str(result["sms"])
         base = _public_base(request)
         if base.startswith("https://"):
@@ -434,7 +437,7 @@ async def _process_voice_prompt(websocket: WebSocket, state: dict[str, Any], pro
         except Exception:
             pass
     if result.get("sms"):
-        caller = state.get("from")
+        caller = state.get("caller") or state.get("from")
         sms_body = str(result["sms"])
         base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
         if base.startswith("https://"):
