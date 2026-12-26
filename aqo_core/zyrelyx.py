@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import re
 import time
 import uuid
@@ -13,6 +14,8 @@ from .llm import complete
 from .voice import COMMON_TICKERS, parse_portfolio
 
 RUN_REGISTRY: dict[str, dict[str, Any]] = {}
+RUN_CACHE: dict[tuple[str, int], tuple[float, str]] = {}
+CACHE_TTL_SECONDS = 10 * 60
 
 _TICKER_RE = re.compile(r"\b(?:[A-Z]{1,5}|[A-Z]{1,4}-USD)\b")
 
@@ -73,6 +76,14 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
     objective = " ".join((objective or "").split())[:700] or "Assess SPY, QQQ and NVDA with risk-controlled allocation guidance."
     parsed_weights = parse_portfolio(objective)
     symbols = _extract_symbols(objective)
+    cache_key = (objective.lower(), days)
+    cached = RUN_CACHE.get(cache_key)
+    if cached and time.time() - cached[0] < CACHE_TTL_SECONDS and cached[1] in RUN_REGISTRY:
+        cached_result = copy.deepcopy(RUN_REGISTRY[cached[1]])
+        cached_result["cache_hit"] = True
+        cached_result["cache_age_seconds"] = round(time.time() - cached[0], 1)
+        return cached_result
+
     run_id = uuid.uuid4().hex[:12]
     agents: list[dict[str, Any]] = []
 
@@ -211,6 +222,9 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
         "final": {"memo": memo, "stance": critic_out["stance"], "actions": critic_out["actions"], "reliability_score": critic_out["reliability_score"], "warnings": critic_out["warnings"]},
     }
     RUN_REGISTRY[run_id] = result
+    RUN_CACHE[cache_key] = (time.time(), run_id)
+    while len(RUN_CACHE) > 80:
+        RUN_CACHE.pop(next(iter(RUN_CACHE)))
     while len(RUN_REGISTRY) > 40:
         RUN_REGISTRY.pop(next(iter(RUN_REGISTRY)))
     return result

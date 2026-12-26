@@ -41,7 +41,7 @@ Each agent emits structured JSON, a confidence estimate, duration, status, and e
 - Market data uses cached repository snapshots first, keeping common runs fast and predictable.
 - External LLM inference is optional and time-bounded; if unavailable or rate-limited, the mesh uses deterministic evidence-grounded synthesis.
 - Quantitative outputs are reproducible and inspectable, so judges can verify the underlying workflow instead of trusting prose.
-- Runs are stored in an ephemeral registry and the browser stores the latest trace locally for reload inspection.
+- Runs are stored in an ephemeral registry, identical objectives are cached briefly to protect the public demo from repeat-cost amplification, and the browser stores the latest trace locally for reload inspection.
 
 ## API example
 
