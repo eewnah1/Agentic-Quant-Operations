@@ -15,6 +15,7 @@ A unified, low-cost agentic quantitative-operations platform differentiated into
 │ └─ OpenAI-compatible inference abstraction                 │
 ├────────────────────────────────────────────────────────────┤
 │ apps/zyrelyx      Zyrelyx autonomous operations mesh      │
+  - Zyrelyx technical walkthrough: https://youtu.be/DjzGBYlo7QQ
 │ apps/nebius       Research copilot dashboard               │
 │ apps/twilio       QuantOps Riskline voice risk copilot       │
 │ apps/agentic-web  Browser-executable open agent network    │
