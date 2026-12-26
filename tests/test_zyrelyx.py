@@ -9,6 +9,7 @@ def test_zyrelyx_mesh_end_to_end():
     assert response.status_code == 200
     data = response.json()
     assert data["run_id"]
+    assert data["orchestration"]["concurrency"]["specialist_wall_ms"] >= 0
     assert [a["agent"] for a in data["agents"]] == [
         "Planner",
         "DataConnector",

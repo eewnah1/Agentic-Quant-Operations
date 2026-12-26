@@ -141,6 +141,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
 
     # Specialist workers are independent after DataConnector publishes validated frames;
     # execute them concurrently, then merge results in the stable explainable order below.
+    specialist_started = time.perf_counter()
     with ThreadPoolExecutor(max_workers=3) as executor:
         specialist_futures = {
             "MarketAnalyst": executor.submit(_timed_agent, "MarketAnalyst", "technical regime analysis", market_agent, 0.86),
@@ -148,6 +149,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
             "RiskOfficer": executor.submit(_timed_agent, "RiskOfficer", "portfolio risk, concentration and stress governance", risk_agent, 0.92),
         }
         specialist_results = {name: future.result() for name, future in specialist_futures.items()}
+    specialist_wall_ms = round((time.perf_counter() - specialist_started) * 1000, 1)
     agents.extend([specialist_results["MarketAnalyst"], specialist_results["Backtester"], specialist_results["RiskOfficer"]])
 
     def critic() -> dict[str, Any]:
@@ -217,6 +219,11 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
             "state": "single versioned run state passed through structured agent outputs",
             "memory": "ephemeral run registry for inspectable execution traces",
             "fault_tolerance": "agent boundary catches worker failure; market-data and LLM fallbacks preserve bounded operation",
+            "concurrency": {
+                "mode": "three-worker thread pool for independent specialists",
+                "specialist_wall_ms": specialist_wall_ms,
+                "serial_worker_sum_ms": round(sum(specialist_results[name]["duration_ms"] for name in ("MarketAnalyst", "Backtester", "RiskOfficer")), 1),
+            },
         },
         "agents": agents,
         "final": {"memo": memo, "stance": critic_out["stance"], "actions": critic_out["actions"], "reliability_score": critic_out["reliability_score"], "warnings": critic_out["warnings"]},
