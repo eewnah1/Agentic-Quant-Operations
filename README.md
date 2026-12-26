@@ -53,6 +53,10 @@ Open:
 
 Static Nebius mirror: https://eewnah1.github.io/Agentic-Quant-Operations/apps/nebius/ — primary hosted copilot: https://agentic-quant-operations.onrender.com/nebius/. Architecture and direct Token Factory details are in `docs/nebius.md`.
 
+### Nebius Token Factory and NVIDIA model usage
+
+The Nebius copilot uses Nebius Token Factory directly through the OpenAI-compatible endpoint `https://api.tokenfactory.nebius.com/v1/`, with `nvidia/Nemotron-3.5-Super-VL` as the default model. Token Factory accelerates the two reasoning-heavy stages: RiskCommittee structured risk analysis and ReportWriter investment-committee memo synthesis. Numerical evidence remains local and deterministic so the hosted model is used only where it adds the most value. Setup and validation instructions are in `docs/nebius.md`.
+
 Static Zyrelyx mesh deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/zyrelyx/ — public technical walkthrough: https://youtu.be/DjzGBYlo7QQ. Architecture and test instructions are in `docs/zyrelyx.md`.
 
 Static Open Agentic Web deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/agentic-web/ — official Stage 1 conformance result: PASS, with evidence in `docs/agentic-web-stage1-report.txt`. Its browser quantitative engine uses `apps/agentic-web/market-snapshot.json`, a public market-data snapshot refreshed by GitHub Actions, so no market-data server or paid data key is required.
