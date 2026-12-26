@@ -135,13 +135,30 @@ def parse_portfolio(text: str) -> dict[str, float]:
         weights["CASH"] = max(0.0, 100.0 - sum(weights.values()))
     return weights
 
+SPEAK_NAMES = {
+    "AAPL": "Apple",
+    "MSFT": "Microsoft",
+    "NVDA": "Nvidia",
+    "AMZN": "Amazon",
+    "GOOGL": "Alphabet",
+    "META": "Meta",
+    "TSLA": "Tesla",
+    "NFLX": "Netflix",
+    "AVGO": "Broadcom",
+    "AMD": "A M D",
+    "JPM": "J P Morgan",
+    "XOM": "Exxon Mobil",
+    "TLT": "long-term Treasuries",
+    "GLD": "gold",
+    "BTC-USD": "Bitcoin",
+    "ETH-USD": "Ethereum",
+    "CASH": "cash",
+}
+
+
 def speak_symbol(symbol: str) -> str:
-    if symbol == "BTC-USD":
-        return "Bitcoin"
-    if symbol == "ETH-USD":
-        return "Ethereum"
-    if symbol == "CASH":
-        return "cash"
+    if symbol in SPEAK_NAMES:
+        return SPEAK_NAMES[symbol]
     if len(symbol) <= 5 and symbol.isalpha():
         return " ".join(symbol)
     return symbol

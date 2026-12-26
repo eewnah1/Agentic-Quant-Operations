@@ -27,7 +27,7 @@ def test_voice_portfolio_stress_and_sms_flow():
 def test_ticker_answer_is_bounded_and_guardrailed():
     result = answer_prompt("analyze nvidia", {})
     assert result["kind"] == "ticker"
-    assert "N V D A" in result["text"]
+    assert "Nvidia" in result["text"]
     assert "not financial advice" in result["text"]
     assert len(result["text"]) < 500
 

@@ -141,8 +141,14 @@ def _public_base(request: Request | None = None) -> str:
     return str(request.base_url).rstrip("/") if request else ""
 
 
+def _say_voice() -> str:
+    return html.escape(os.getenv("TWILIO_TTS_VOICE", "Polly.Joanna"), quote=True)
+
+
 def _gather_response(prompt: str, base: str, start_recording: bool = False) -> Response:
     action = html.escape(base + "/twilio/gather" if base else "/twilio/gather", quote=True)
+    voice = _say_voice()
+    hints = html.escape("Nvidia,Apple,Microsoft,SPY,QQQ,portfolio,volatility,value at risk,stress test,market shock,mitigation,treasury,gold,cash", quote=True)
     recording_xml = ""
     if start_recording and base.startswith("https://") and os.getenv("TWILIO_ENABLE_RECORDING", "").lower() in {"1", "true", "yes"}:
         callback = html.escape(base + "/twilio/recording-status", quote=True)
@@ -150,9 +156,9 @@ def _gather_response(prompt: str, base: str, start_recording: bool = False) -> R
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<Response>{recording_xml}<Gather input="speech dtmf" action="{action}" method="POST" language="en-US" '
-        'timeout="6" speechTimeout="auto" enhanced="true">'
-        f'<Say voice="alice">{html.escape(prompt)}</Say></Gather>'
-        '<Say voice="alice">I did not hear a response. Ending the Riskline demo now.</Say><Hangup/>'
+        f'hints="{hints}" timeout="6" speechTimeout="auto" enhanced="true">'
+        f'<Say voice="{voice}">{html.escape(prompt)}</Say></Gather>'
+        f'<Say voice="{voice}">I did not hear a response. Ending the Riskline demo now.</Say><Hangup/>'
         '</Response>'
     )
     return Response(content=xml, media_type="text/xml")
@@ -161,7 +167,7 @@ def _gather_response(prompt: str, base: str, start_recording: bool = False) -> R
 def _end_response(prompt: str) -> Response:
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        f'<Response><Say voice="alice">{html.escape(prompt)}</Say><Hangup/></Response>'
+        f'<Response><Say voice="{_say_voice()}">{html.escape(prompt)}</Say><Hangup/></Response>'
     )
     return Response(content=xml, media_type="text/xml")
 

@@ -28,13 +28,13 @@
         <h1>QuantOps Riskline</h1>
         <p class="big">A phone-first portfolio risk copilot. A trader calls, speaks positions naturally, uses speech or keypad controls, and receives quantified exposure, beta-weighted stress impact, mitigation steps, an SMS audit summary, and a detailed evidence report link — without opening a dashboard.</p>
         <div>
-          <span class="pill">Stateful portfolio intake</span><span class="pill">Speech + DTMF controls</span><span class="pill">Conversation Relay upgrade path</span><span class="pill">Deterministic quantitative fallback</span><span class="pill">SMS action plan + evidence report</span><span class="pill">Recorded demo evidence</span>
+          <span class="pill">Stateful portfolio intake</span><span class="pill">Speech + DTMF controls</span><span class="pill">Conversation Relay upgrade path</span><span class="pill">Deterministic quantitative fallback</span><span class="pill">SMS action plan + evidence report</span><span class="pill">Inspectable evidence trail</span>
         </div>
       </div>
       <div class="card">
         <div class="status"><span class="dot"></span><b>Voice service endpoint live</b></div>
         <div class="phone" id="phone">+1 (737) 250-8034</div>
-        <p>Judges can dial this Twilio trial number directly. This page provides the architecture and a text simulation of the same agent logic; telephony and SMS side effects occur only through the real Twilio call.</p>
+        <p>Production Twilio number for the live voice demo. Trial mode currently restricts calls to verified test numbers; the account upgrade/promotional-credit path is being completed so judges can use this direct dial-in number. This page also provides the architecture and a text simulation of the same agent logic.</p>
         <p class="small">Suggested first words: <b>“My portfolio is forty percent SPY, thirty percent QQQ, twenty percent Nvidia, and ten percent cash.”</b></p>
       </div>
     </section>
@@ -72,7 +72,7 @@
 
     <section class="card">
       <h2>Hosted outbound-call trigger</h2>
-      <p class="small">For judge-provided numbers: enter the access token supplied in the Devpost testing instructions and an E.164 phone number such as <b>+14155550123</b>. The trigger is rate-limited and never exposes Twilio credentials to the browser.</p>
+      <p class="small">For upgraded-account judge testing: enter the access token supplied in the Devpost testing instructions and an E.164 phone number such as <b>+14155550123</b>. The trigger is rate-limited and never exposes Twilio credentials to the browser; trial accounts reject custom outbound-call parameters.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:14px">
         <label class="small">Access token<br><input id="triggerToken" type="password" autocomplete="off" style="width:100%;border-radius:12px;border:1px solid #31516f;background:#06111f;color:var(--text);padding:12px"></label>
         <label class="small">Judge phone number<br><input id="triggerTo" inputmode="tel" placeholder="+16505550123" style="width:100%;border-radius:12px;border:1px solid #31516f;background:#06111f;color:var(--text);padding:12px"></label>
