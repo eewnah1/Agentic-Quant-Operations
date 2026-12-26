@@ -31,7 +31,7 @@ Each agent emits structured JSON, a confidence estimate, duration, status, and e
 2. **DataConnector** — routes market-data tools in a fallback chain: GitHub-refreshed snapshot → yfinance → deterministic synthetic market data. It reports row counts, freshness, and fallback counts.
 3. **MarketAnalyst** — calculates close, moving averages, returns, RSI, volatility, Sharpe ratio, drawdown, trend score, verdicts, and evidence.
 4. **Backtester** — validates simple momentum behavior deterministically before any narrative is generated.
-5. **RiskOfficer** — aligns weighted portfolio returns and calculates volatility, Sharpe, drawdown, historical VaR, covariance risk contributions, diversification benefit, and beta-weighted five-percent market-shock impact.
+5. **RiskOfficer** — aligns weighted portfolio returns and calculates volatility, Sharpe, drawdown, historical VaR, covariance risk contributions, diversification benefit, and beta-weighted objective-specific market-shock impact.
 6. **ReliabilityCritic** — inspects fallback use, risk threshold breaches, severe stress impact, and missing evidence. It produces warnings, reliability score, stance, and prioritized actions.
 7. **ReportWriter** — synthesizes the committee-style operations memo through an OpenAI-compatible LLM provider when configured, then a free anonymous community inference fallback when reachable, with a deterministic memo fallback preserving availability.
 

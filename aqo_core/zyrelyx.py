@@ -137,7 +137,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
         return {symbol: momentum_backtest(frame) for symbol, frame in frames.items()}
 
     def risk_agent() -> dict[str, Any]:
-        return {"portfolio": portfolio, "market_shock": stress, "five_percent_market_shock": stress, "shock_assumption": market_shock, "effective_weights": weights}
+        return {"portfolio": portfolio, "market_shock": stress, "shock_assumption": market_shock, "effective_weights": weights}
 
     # Specialist workers are independent after DataConnector publishes validated frames;
     # execute them concurrently, then merge results in the stable explainable order below.

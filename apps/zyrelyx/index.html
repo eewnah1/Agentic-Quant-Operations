@@ -39,7 +39,7 @@ function render(data){
  $('memo').textContent=data.final.memo;
  $('finalMeta').innerHTML='<p><b>Stance:</b> '+esc(data.final.stance)+'</p><p><b>Actions:</b><br>'+data.final.actions.map(esc).join('<br>')+'</p><p><b>Warnings:</b> '+(data.final.warnings.length?data.final.warnings.map(esc).join('; '):'none')+'</p>';
  const risk=(data.agents.find(a=>a.agent==='RiskOfficer')||{output:{}}).output.portfolio||{};
- const stress=(data.agents.find(a=>a.agent==='RiskOfficer')||{output:{}}).output.five_percent_market_shock||{};
+ const stress=(data.agents.find(a=>a.agent==='RiskOfficer')||{output:{}}).output.market_shock||{};
  $('tableWrap').innerHTML='<table class="table"><tr><th>Metric</th><th>Value</th></tr><tr><td>Volatility</td><td>'+((risk.volatility||0)*100).toFixed(1)+'%</td></tr><tr><td>Daily 95% VaR</td><td>'+((risk.var_95||0)*100).toFixed(1)+'%</td></tr><tr><td>Risk score</td><td>'+(risk.risk_score||'—')+'/100</td></tr><tr><td>5% shock impact</td><td>'+((stress.portfolio_impact||0)*100).toFixed(1)+'%</td></tr><tr><td>Largest shock driver</td><td>'+esc(stress.largest_driver||'—')+'</td></tr></table>';
 }
 function loadSample(){const x=localStorage.getItem('zyrelyx-last');if(x)render(JSON.parse(x));else run()}
