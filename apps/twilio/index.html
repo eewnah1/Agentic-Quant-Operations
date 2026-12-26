@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>QuantOps Riskline — Twilio Voice AI</title>
-  <meta name="description" content="A real-time Twilio Conversation Relay voice agent for quantitative portfolio risk triage, stress testing, and mitigation planning." />
+  <meta name="description" content="A Twilio Programmable Voice agent for quantitative portfolio risk triage, stress testing, and mitigation planning." />
   <style>
     :root { color-scheme: dark; --bg:#050b14; --panel:#0c1626; --panel2:#101f34; --text:#eef6ff; --muted:#9db2c9; --cyan:#62d9ff; --green:#5cf2a4; --amber:#ffd166; --red:#ff6b7a; --line:#233d59; }
     *{box-sizing:border-box} body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(circle at 20% -10%,#123b5d 0,#050b14 34rem),var(--bg);color:var(--text)}
@@ -24,17 +24,17 @@
   <main class="wrap">
     <section class="hero">
       <div>
-        <div class="eyebrow">Twilio Conversation Relay · real-time voice AI</div>
+        <div class="eyebrow">Twilio Programmable Voice · live voice AI</div>
         <h1>QuantOps Riskline</h1>
-        <p class="big">A phone-first portfolio risk copilot. A trader calls, speaks positions naturally, interrupts when needed, and receives quantified exposure, beta-weighted stress impact, mitigation steps, an SMS audit summary, and a detailed evidence report link — without opening a dashboard.</p>
+        <p class="big">A phone-first portfolio risk copilot. A trader calls, speaks positions naturally, uses speech or keypad controls, and receives quantified exposure, beta-weighted stress impact, mitigation steps, an SMS audit summary, and a detailed evidence report link — without opening a dashboard.</p>
         <div>
-          <span class="pill">Stateful portfolio intake</span><span class="pill">Semantic turn detection</span><span class="pill">Interruptible streaming TTS</span><span class="pill">Deterministic quantitative fallback</span><span class="pill">SMS action plan + evidence report</span><span class="pill">Recorded demo evidence</span>
+          <span class="pill">Stateful portfolio intake</span><span class="pill">Speech + DTMF controls</span><span class="pill">Conversation Relay upgrade path</span><span class="pill">Deterministic quantitative fallback</span><span class="pill">SMS action plan + evidence report</span><span class="pill">Recorded demo evidence</span>
         </div>
       </div>
       <div class="card">
         <div class="status"><span class="dot"></span><b>Voice service endpoint live</b></div>
-        <div class="phone" id="phone">Phone number in testing instructions</div>
-        <p>Judges use the phone number supplied in the Devpost testing instructions. This page provides the architecture and a text simulation of the same agent logic; telephony and SMS side effects occur only through the real Twilio call.</p>
+        <div class="phone" id="phone">+1 (737) 250-8034</div>
+        <p>Judges can dial this Twilio trial number directly. This page provides the architecture and a text simulation of the same agent logic; telephony and SMS side effects occur only through the real Twilio call.</p>
         <p class="small">Suggested first words: <b>“My portfolio is forty percent SPY, thirty percent QQQ, twenty percent Nvidia, and ten percent cash.”</b></p>
       </div>
     </section>
@@ -43,8 +43,8 @@
       <h2>Live call flow</h2>
       <div class="flow">
         <div class="step"><b>1. PSTN call</b><span>Twilio Voice receives the inbound call and invokes the TwiML webhook.</span></div>
-        <div class="step"><b>2. Conversation Relay</b><span>Deepgram transcription, semantic turn detection, interruption handling, DTMF, and Google TTS.</span></div>
-        <div class="step"><b>3. WebSocket agent</b><span>FastAPI receives final prompts, preserves reconnectable session state, and streams response tokens.</span></div>
+        <div class="step"><b>2. Speech gather</b><span>Twilio speech recognition posts transcribed prompts and DTMF digits to the voice webhook.</span></div>
+        <div class="step"><b>3. Stateful agent</b><span>FastAPI preserves state by CallSid, runs the quantitative prompt pipeline, and returns the next spoken gather.</span></div>
         <div class="step"><b>4. Quant tools</b><span>Daily market snapshot cache, weighted volatility, VaR, drawdown, beta contributions, stress estimates, and allocation guardrails.</span></div>
         <div class="step"><b>5. Action</b><span>The caller hears a concise answer and can request an SMS audit summary with a detailed evidence-report link through the Twilio Messages API.</span></div>
       </div>
@@ -52,7 +52,7 @@
 
     <section class="grid">
       <div class="card feature"><h3>Real work, not a FAQ bot</h3>It converts spoken allocations into a stateful portfolio, calculates portfolio-level risk rather than single-stock trivia, runs scenario impact, and produces a concrete mitigation sequence.</div>
-      <div class="card feature"><h3>Built for phone latency</h3>Final transcripts are processed only at end-of-turn. Market data is cached, analytics are deterministic and bounded, responses stream in chunks, and callers can interrupt or press 1 to repeat / 9 to end.</div>
+      <div class="card feature"><h3>Built for phone latency</h3>Final transcripts are processed only at end-of-turn. Market data is cached, analytics are deterministic and bounded, responses are bounded, and callers can press 1 to repeat / 9 to end. Conversation Relay can be enabled after account upgrade for richer interruption handling.</div>
       <div class="card feature"><h3>Transparent risk posture</h3>Answers expose assumptions, uncertainty, and a not-financial-advice guardrail. The deterministic engine remains available when external LLM inference is slow or unavailable.</div>
     </section>
 
@@ -85,8 +85,8 @@
       <h2>Engineering details</h2>
       <table>
         <tr><th>Layer</th><th>Implementation</th><th>Why it matters</th></tr>
-        <tr><td>Telephony</td><td>Twilio Voice + Conversation Relay + Messages API</td><td>Real phone access, production-grade speech infrastructure, SMS completion.</td></tr>
-        <tr><td>Conversation</td><td>Semantic turn detection, partial prompt filtering, interruption generation control, reconnectable session state</td><td>Natural turn-taking and graceful recovery instead of a rigid IVR.</td></tr>
+        <tr><td>Telephony</td><td>Twilio Programmable Voice + speech Gather + Messages API</td><td>Real phone access on the trial number, speech transcription, keypad controls, and SMS completion.</td></tr>
+        <tr><td>Conversation</td><td>CallSid state, bounded speech turns, DTMF repeat/end controls, optional Conversation Relay mode</td><td>Works now on trial infrastructure while retaining a production upgrade path.</td></tr>
         <tr><td>Quant engine</td><td>Weighted covariance risk contributions, VaR, volatility, Sharpe, drawdown, beta stress assumptions</td><td>Non-trivial deterministic calculations that are inspectable and repeatable.</td></tr>
         <tr><td>AI orchestration</td><td>OpenAI-compatible LLM polishes open-ended synthesis while deterministic fallback preserves bounded latency</td><td>Uses AI where it helps without making the phone call depend entirely on a model provider.</td></tr>
       </table>
