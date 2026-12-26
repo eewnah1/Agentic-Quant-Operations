@@ -28,7 +28,7 @@ PROVIDERS = [
         "base_env": "TRANSWARP_TOKENHUB_BASE_URL",
         "base": "https://console.transwarp-cloud.com/tokenhub/v1",
         "model_env": "TRANSWARP_MODEL",
-        "model": "GLM-5.3-Flash",
+        "model": "glm-5.3-flash",
     },
     {
         "name": "omniakey",

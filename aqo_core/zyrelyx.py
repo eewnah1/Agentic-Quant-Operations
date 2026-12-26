@@ -168,13 +168,22 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
     }
     system = "You are the ReportWriter agent in a production multi-agent quantitative operations mesh. Be concise, evidence-grounded, explicit about uncertainty, and never promise returns or give personalized financial advice."
     prompt = "Write a 170-word operations memo with thesis, evidence, risks, actions, and validation steps for this structured mesh state: " + str(compact)
-    llm = complete(system, prompt, max_tokens=320, prefer="transwarp-tokenhub", timeout=6)
-    memo = llm.text or _memo_fallback({"objective": objective, "symbols": symbols, "source_summary": ", ".join(sorted(set(sources.values())))}, market_out, portfolio, critic_out)
+    report_state: dict[str, Any] = {}
 
     def report_agent() -> dict[str, Any]:
-        return {"memo": memo, "provider": llm.provider, "model": llm.model, "fallback_used": not bool(llm.text), "provider_error": llm.error}
+        llm = complete(system, prompt, max_tokens=320, prefer="transwarp-tokenhub", timeout=6)
+        fallback_memo = _memo_fallback(
+            {"objective": objective, "symbols": symbols, "source_summary": ", ".join(sorted(set(sources.values())))},
+            market_out,
+            portfolio,
+            critic_out,
+        )
+        report_state["memo"] = llm.text or fallback_memo
+        report_state["llm_text"] = bool(llm.text)
+        return {"memo": report_state["memo"], "provider": llm.provider, "model": llm.model, "fallback_used": not bool(llm.text), "provider_error": llm.error}
 
-    agents.append(_timed_agent("ReportWriter", "tool-augmented committee memo synthesis with deterministic fallback", report_agent, 0.84 if llm.text else 0.7))
+    agents.append(_timed_agent("ReportWriter", "tool-augmented committee memo synthesis with deterministic fallback", report_agent, 0.84))
+    memo = str(report_state.get("memo") or agents[-1]["output"].get("memo") or "")
 
     duration_ms = round((time.time() - started) * 1000, 1)
     result = {
