@@ -36,14 +36,29 @@ def test_twiml_and_simulation_endpoints():
     client = TestClient(app)
     twiml = client.get("/twilio/twiml")
     assert twiml.status_code == 200
-    assert "ConversationRelay" in twiml.text
-    assert "turnDetection=\"true\"" in twiml.text
-    assert "applicationReconnect=\"true\"" in twiml.text
+    assert "<Gather" in twiml.text
+    assert 'input="speech dtmf"' in twiml.text
+    assert "/twilio/gather" in twiml.text
+    gather = client.post("/twilio/gather", data={"CallSid": "CAtest", "From": "+6512345678", "SpeechResult": "analyze apple"})
+    assert gather.status_code == 200
+    assert "Apple" in gather.text or "A A P L" in gather.text
+    assert "<Gather" in gather.text
+    end = client.post("/twilio/gather", data={"CallSid": "CAtest", "Digits": "9"})
+    assert "<Hangup/>" in end.text
     response = client.post("/twilio/simulate", json={"prompt": "analyze apple"})
     assert response.status_code == 200
     body = response.json()
     assert body["kind"] == "ticker"
     assert "not financial advice" in body["text"]
+
+
+def test_conversation_relay_mode(monkeypatch):
+    monkeypatch.setenv("TWILIO_VOICE_MODE", "conversation-relay")
+    client = TestClient(app)
+    twiml = client.get("/twilio/twiml")
+    assert "ConversationRelay" in twiml.text
+    assert "turnDetection=\"true\"" in twiml.text
+    assert "applicationReconnect=\"true\"" in twiml.text
 
 
 def test_outbound_trigger_requires_token():

@@ -128,18 +128,48 @@ VOICE_METRICS: dict[str, Any] = {
 }
 
 
-@app.api_route("/twilio/twiml", methods=["GET", "POST"])
-def twiml() -> Response:
+def _public_base(request: Request | None = None) -> str:
     base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+    if base:
+        return base
+    return str(request.base_url).rstrip("/") if request else ""
+
+
+def _gather_response(prompt: str, base: str) -> Response:
+    action = html.escape(base + "/twilio/gather" if base else "/twilio/gather", quote=True)
+    retry = html.escape(base + "/twilio/twiml" if base else "/twilio/twiml", quote=True)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<Response><Gather input="speech dtmf" action="{action}" method="POST" language="en-US" '
+        'timeout="6" speechTimeout="auto" enhanced="true">'
+        f'<Say voice="alice">{html.escape(prompt)}</Say></Gather>'
+        f'<Redirect method="POST">{retry}</Redirect></Response>'
+    )
+    return Response(content=xml, media_type="text/xml")
+
+
+def _end_response(prompt: str) -> Response:
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<Response><Say voice="alice">{html.escape(prompt)}</Say><Hangup/></Response>'
+    )
+    return Response(content=xml, media_type="text/xml")
+
+
+@app.api_route("/twilio/twiml", methods=["GET", "POST"])
+def twiml(request: Request) -> Response:
+    base = _public_base(request)
+    greeting = (
+        "QuantOps Riskline online. This demo may be recorded. Give me a ticker, portfolio percentages, or a market shock stress test. Press 1 to repeat the last answer or 9 to finish."
+    )
+    if os.getenv("TWILIO_VOICE_MODE", "gather") != "conversation-relay":
+        return _gather_response(greeting, base)
     if base.startswith("https://"):
         ws = "wss://" + base[len("https://") :] + "/twilio/ws"
         action = base + "/twilio/session-end"
     else:
         ws = "wss://localhost:8000/twilio/ws"
         action = ""
-    greeting = (
-        "QuantOps Riskline online. This demo may be recorded. Give me a ticker, portfolio percentages, or a market shock stress test."
-    )
     attrs = {
         "url": ws,
         "welcomeGreeting": greeting,
@@ -169,6 +199,54 @@ def twiml() -> Response:
         '</ConversationRelay></Connect></Response>'
     )
     return Response(content=xml, media_type="text/xml")
+
+
+@app.api_route("/twilio/gather", methods=["POST"])
+async def twilio_gather(request: Request) -> Response:
+    form = await request.form()
+    call_sid = str(form.get("CallSid") or secrets.token_hex(8))
+    state = VOICE_SESSIONS.setdefault(
+        call_sid,
+        {
+            "generation": 0,
+            "created_at": time.time(),
+            "session_id": call_sid,
+            "from": str(form.get("From") or ""),
+            "to": str(form.get("To") or ""),
+            "call_sid": call_sid,
+        },
+    )
+    if "gather_started" not in state:
+        state["gather_started"] = True
+        VOICE_METRICS["sessions"] += 1
+    digits = str(form.get("Digits") or "")
+    if digits == "9":
+        return _end_response("Riskline complete. Stay disciplined and validate before acting. Goodbye.")
+    if digits == "1" and state.get("last_answer"):
+        return _gather_response(str(state["last_answer"]), _public_base(request))
+    prompt = str(form.get("SpeechResult") or "").strip()
+    if not prompt:
+        return _gather_response("I did not catch that. Please repeat the ticker, portfolio, or stress-test request.", _public_base(request))
+    VOICE_METRICS["prompts"] += 1
+    result = await asyncio.to_thread(answer_prompt, prompt, state)
+    answer = str(result.get("text") or "I could not analyze that request.")
+    if result.get("sms"):
+        caller = state.get("from")
+        sms_body = str(result["sms"])
+        base = _public_base(request)
+        if base.startswith("https://"):
+            report_id = _create_voice_report(state, sms_body)
+            state["last_report_id"] = report_id
+            sms_body += " Detailed report: " + base + "/twilio/report/" + report_id
+        if caller:
+            sent, _ = await asyncio.to_thread(send_twilio_sms, caller, sms_body)
+            if sent:
+                VOICE_METRICS["sms_sent"] += 1
+            else:
+                answer = "I prepared the risk summary, but SMS delivery is unavailable right now. The analysis is still valid, and you can ask me to repeat it."
+    if result.get("end"):
+        return _end_response(answer)
+    return _gather_response(answer + " What would you like next?", _public_base(request))
 
 
 @app.api_route("/twilio/recording-status", methods=["POST"])
