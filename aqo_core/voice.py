@@ -37,6 +37,13 @@ ALIASES = {
     "s and p": "SPY",
     "s&p": "SPY",
     "spy": "SPY",
+    "s p y": "SPY",
+    "q q q": "QQQ",
+    "qq": "QQQ",
+    "n v d a": "NVDA",
+    "a a p l": "AAPL",
+    "m s f t": "MSFT",
+    "t s l a": "TSLA",
     "dow": "DIA",
     "russell": "IWM",
 }
@@ -122,7 +129,7 @@ def parse_portfolio(text: str) -> dict[str, float]:
         re.IGNORECASE,
     )
     after = re.compile(
-        rf"(?<![a-z0-9])(?P<num>{number})\s*(?:percent|%)\s+(?:in|of|to)?\s*(?P<sym>{symbol_pattern})(?![a-z0-9])",
+        rf"(?<![a-z0-9])(?P<num>{number})\s*(?:percent|%)\s*(?:in|of|to)?\s*(?P<sym>{symbol_pattern})(?![a-z0-9])",
         re.IGNORECASE,
     )
     for match in before.finditer(normalized):
@@ -226,10 +233,14 @@ def portfolio_answer(weights: dict[str, float]) -> tuple[str, str]:
         f"95% daily VaR {pct(abs(report['var_95']))}, max drawdown {pct(abs(report['max_drawdown']))}, "
         f"risk score {report['risk_score']} of 100. Main risk drivers: {drivers}."
     )
+    total = sum(weights.values())
+    completion = ""
+    if total < 99.5:
+        completion = f" I heard {total:.0f} percent total. If anything is missing, say only the missing allocation."
     answer = (
         f"Portfolio locked in: {allocation}. Weighted volatility is {pct(report['volatility'])}, "
         f"daily 95 percent value at risk is {pct(abs(report['var_95']))}, and the risk score is {report['risk_score']} out of 100. "
-        f"Main risk drivers are {drivers}. You can now ask for a market shock stress test or a mitigation plan."
+        f"Main risk drivers are {drivers}.{completion} You can now ask for a market shock stress test or a mitigation plan."
     )
     return answer, summary
 
@@ -301,8 +312,18 @@ def answer_prompt(prompt: str, state: dict[str, Any]) -> dict[str, Any]:
         return {"kind": "stress", "text": answer, "summary": summary, "analysis": result, "llm_eligible": True}
 
     if weights and (len(weights) >= 2 or "portfolio" in lower or "percent" in lower or "%" in lower):
-        answer, summary = portfolio_answer(weights)
-        state["portfolio"] = weights
+        existing = state.get("portfolio") or {}
+        replace = (
+            not existing
+            or len(weights) >= 3
+            or sum(weights.values()) >= 95
+            or "new portfolio" in lower
+            or "reset portfolio" in lower
+            or "change portfolio" in lower
+        )
+        merged = weights if replace else {**existing, **weights}
+        answer, summary = portfolio_answer(merged)
+        state["portfolio"] = merged
         state["last_summary"] = summary
         state["last_answer"] = answer
         return {"kind": "portfolio", "text": answer, "summary": summary, "llm_eligible": True}

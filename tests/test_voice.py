@@ -11,6 +11,16 @@ def test_spoken_portfolio_parser_digits_and_words():
     assert words == digits
 
 
+def test_fragmented_speech_portfolio_merges_allocations():
+    assert parse_portfolio("40%spy 30% q q q") == {"SPY": 40.0, "QQQ": 30.0}
+    state = {}
+    first = answer_prompt("twenty percent nvidia and ten percent cash", state)
+    assert first["kind"] == "portfolio"
+    answer_prompt("forty percent s p y", state)
+    answer_prompt("thirty percent q q q", state)
+    assert state["portfolio"] == {"NVDA": 20.0, "CASH": 10.0, "SPY": 40.0, "QQQ": 30.0}
+
+
 def test_voice_portfolio_stress_and_sms_flow():
     state = {}
     portfolio = answer_prompt("my portfolio is forty percent SPY, thirty percent QQQ, twenty percent Nvidia, and ten percent cash", state)

@@ -156,7 +156,7 @@ def _gather_response(prompt: str, base: str, start_recording: bool = False) -> R
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<Response>{recording_xml}<Gather input="speech dtmf" action="{action}" method="POST" language="en-US" '
-        f'hints="{hints}" timeout="6" speechTimeout="auto" enhanced="true">'
+        f'hints="{hints}" timeout="6" speechTimeout="3" enhanced="true">'
         f'<Say voice="{voice}">{html.escape(prompt)}</Say></Gather>'
         f'<Say voice="{voice}">I did not hear a response. Ending the Riskline demo now.</Say><Hangup/>'
         '</Response>'
