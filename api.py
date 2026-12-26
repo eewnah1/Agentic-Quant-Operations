@@ -657,7 +657,7 @@ from fastapi.responses import StreamingResponse
 
 def _configured_upstreams() -> list[dict[str, str]]:
     providers = [
-        ("NEBIUS_API_KEY", os.getenv("NEBIUS_BASE_URL", "https://api.tokenfactory.nebius.com/v1/"), os.getenv("NEBIUS_MODEL", "moonshotai/Kimi-K2.5")),
+        ("NEBIUS_API_KEY", os.getenv("NEBIUS_BASE_URL", "https://api.tokenfactory.nebius.com/v1/"), os.getenv("NEBIUS_MODEL", "nvidia/Nemotron-3.5-Super-VL")),
         ("OPENAI_API_KEY", os.getenv("TRANSWARP_TOKENHUB_BASE_URL", "https://console.transwarp-cloud.com/tokenhub/v1"), os.getenv("TRANSWARP_MODEL", "GLM-5.3-Flash")),
         ("openAI2_API_KEY", os.getenv("OMNIAKEY_BASE_URL", "https://api.omniakey.com/v1"), os.getenv("OMNIAKEY_MODEL", "gemini-3.8-flash")),
     ]

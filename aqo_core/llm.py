@@ -20,7 +20,7 @@ PROVIDERS = [
         "base_env": "NEBIUS_BASE_URL",
         "base": "https://api.tokenfactory.nebius.com/v1/",
         "model_env": "NEBIUS_MODEL",
-        "model": "moonshotai/Kimi-K2.5",
+        "model": "nvidia/Nemotron-3.5-Super-VL",
     },
     {
         "name": "transwarp-tokenhub",

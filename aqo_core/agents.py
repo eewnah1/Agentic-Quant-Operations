@@ -307,7 +307,7 @@ def run_nebius_copilot(
         "sources": sources,
         "nebius": {
             "base_url": os.getenv("NEBIUS_BASE_URL", "https://api.tokenfactory.nebius.com/v1/"),
-            "model": os.getenv("NEBIUS_MODEL", "moonshotai/Kimi-K2.5"),
+            "model": os.getenv("NEBIUS_MODEL", "nvidia/Nemotron-3.5-Super-VL"),
             "direct_token_factory": bool(writer_output["direct_nebius"]),
             "configured": bool(os.getenv("NEBIUS_API_KEY")),
         },

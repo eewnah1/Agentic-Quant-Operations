@@ -10,8 +10,11 @@ The inference client calls Nebius Token Factory directly through its OpenAI-comp
 
 - base URL: `https://api.tokenfactory.nebius.com/v1/`
 - environment variable: `NEBIUS_API_KEY`
-- default model: `moonshotai/Kimi-K2.5` (override with `NEBIUS_MODEL`)
+- default model: `nvidia/Nemotron-3.5-Super-VL` (override with `NEBIUS_MODEL`)
+- hosting provider: Nebius Token Factory public endpoint
 - no third-party router, broker, or gateway is used
+
+The default model is NVIDIA Nemotron 3.5 Super VL. QuantOps uses its text reasoning and structured-output capabilities for risk-committee analysis; the project does not need to be multimodal to benefit from the model's agentic reasoning and tool-use-oriented behavior.
 
 `aqo_core.llm.complete_named_provider("nebius-token-factory", ...)` is a strict provider path: if `NEBIUS_API_KEY` is absent, it does not silently route through another inference provider. The UI then labels the result as deterministic fallback.
 
@@ -69,7 +72,7 @@ Optional direct Nebius inference:
 ```bash
 export NEBIUS_API_KEY="..."
 # optional override
-export NEBIUS_MODEL="moonshotai/Kimi-K2.5"
+export NEBIUS_MODEL="nvidia/Nemotron-3.5-Super-VL"
 uvicorn api:app --host 0.0.0.0 --port 8000
 ```
 
