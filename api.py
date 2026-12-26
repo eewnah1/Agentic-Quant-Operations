@@ -144,7 +144,7 @@ def _public_base(request: Request | None = None) -> str:
 def _gather_response(prompt: str, base: str, start_recording: bool = False) -> Response:
     action = html.escape(base + "/twilio/gather" if base else "/twilio/gather", quote=True)
     recording_xml = ""
-    if start_recording and base.startswith("https://"):
+    if start_recording and base.startswith("https://") and os.getenv("TWILIO_ENABLE_RECORDING", "").lower() in {"1", "true", "yes"}:
         callback = html.escape(base + "/twilio/recording-status", quote=True)
         recording_xml = f'<Start><Recording recordingStatusCallback="{callback}" recordingStatusCallbackEvent="completed" /></Start>'
     xml = (
@@ -170,7 +170,7 @@ def _end_response(prompt: str) -> Response:
 def twiml(request: Request) -> Response:
     base = _public_base(request)
     greeting = (
-        "QuantOps Riskline online. This demo may be recorded. Give me a ticker, portfolio percentages, or a market shock stress test. Press 1 to repeat the last answer or 9 to finish."
+        "QuantOps Riskline online. Give me a ticker, portfolio percentages, or a market shock stress test. Press 1 to repeat the last answer or 9 to finish."
     )
     if os.getenv("TWILIO_VOICE_MODE", "gather") != "conversation-relay":
         return _gather_response(greeting, base, start_recording=True)
@@ -201,7 +201,7 @@ def twiml(request: Request) -> Response:
     }
     attr_text = " ".join(f'{key}="{html.escape(str(value), quote=True)}"' for key, value in attrs.items())
     action_attr = f' action="{html.escape(action, quote=True)}" method="POST"' if action else ""
-    recording_xml = f'<Start><Recording recordingStatusCallback="{html.escape(base + "/twilio/recording-status", quote=True)}" recordingStatusCallbackEvent="completed" /></Start>' if base.startswith("https://") else ""
+    recording_xml = f'<Start><Recording recordingStatusCallback="{html.escape(base + "/twilio/recording-status", quote=True)}" recordingStatusCallbackEvent="completed" /></Start>' if base.startswith("https://") and os.getenv("TWILIO_ENABLE_RECORDING", "").lower() in {"1", "true", "yes"} else ""
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<Response>{recording_xml}<Connect{action_attr}><ConversationRelay {attr_text}>'

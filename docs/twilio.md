@@ -24,7 +24,7 @@ The agent performs stateful quantitative work during the call. It keeps the call
 4. Twilio transcribes the utterance and posts `SpeechResult`/`Digits` to `/twilio/gather`; the service keeps state by `CallSid`, runs the quantitative agent, and returns the next spoken gather.
 5. Setting `TWILIO_VOICE_MODE=conversation-relay` switches `/twilio/twiml` to `<Connect><ConversationRelay>` and the websocket path for upgraded accounts.
 6. If requested, the server sends the latest audit summary through the Twilio Messages API.
-7. `<Start><Recording>` captures the call for demo/QA evidence and posts completion metadata to `/twilio/recording-status`.
+7. When `TWILIO_ENABLE_RECORDING=true` on an upgraded account, `<Start><Recording>` captures the call for demo/QA evidence and posts completion metadata to `/twilio/recording-status`; trial accounts sanitize recording verbs.
 8. `/twilio/session-end` receives the end-of-session callback in Conversation Relay mode.
 
 ## Conversation Relay upgrade path
@@ -62,6 +62,7 @@ TWILIO_AUTH_TOKEN=<Twilio auth token>
 TWILIO_FROM_NUMBER=<Twilio phone number in E.164 format>
 TWILIO_OUTBOUND_TOKEN=<judge access token for the hosted outbound-call trigger>
 TWILIO_VOICE_MODE=gather # set conversation-relay after upgrading
+TWILIO_ENABLE_RECORDING=false # set true after upgrading when recording is allowed
 # Optional LLM polish providers; deterministic analytics still work without them
 NEBIUS_API_KEY=<optional>
 OPENAI_API_KEY=<optional Transwarp TokenHub key>
