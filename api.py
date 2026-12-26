@@ -115,6 +115,8 @@ def agent_network_well_known() -> FileResponse:
 VOICE_SESSIONS: dict[str, dict[str, Any]] = {}
 VOICE_RECORDINGS: list[dict[str, Any]] = []
 VOICE_REPORTS: dict[str, dict[str, Any]] = {}
+OUTBOUND_RATE: dict[str, list[float]] = {}
+OUTBOUND_DAILY: list[float] = []
 VOICE_METRICS: dict[str, Any] = {
     "sessions": 0,
     "reconnects": 0,
@@ -457,6 +459,20 @@ async def twilio_outbound_call(request: Request) -> dict[str, Any]:
     to_number = str(form.get("to") or "").strip()
     if not re.fullmatch(r"\+\d{8,15}", to_number):
         return {"ok": False, "error": "use-e164-phone-number"}
+    now = time.time()
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    client = forwarded or (request.client.host if request.client else "unknown")
+    attempts = [ts for ts in OUTBOUND_RATE.get(client, []) if now - ts < 3600]
+    daily = [ts for ts in OUTBOUND_DAILY if now - ts < 86400]
+    OUTBOUND_DAILY[:] = daily
+    if len(attempts) >= 5:
+        return {"ok": False, "error": "rate-limited-try-later"}
+    if len(daily) >= 30:
+        return {"ok": False, "error": "demo-daily-limit-reached"}
+    attempts.append(now)
+    daily.append(now)
+    OUTBOUND_RATE[client] = attempts
+    OUTBOUND_DAILY[:] = daily
     base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/") or str(request.base_url).rstrip("/")
     sent, detail = await asyncio.to_thread(create_twilio_outbound_call, to_number, base)
     if sent:

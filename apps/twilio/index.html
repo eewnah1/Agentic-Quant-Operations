@@ -71,6 +71,17 @@
     </section>
 
     <section class="card">
+      <h2>Hosted outbound-call trigger</h2>
+      <p class="small">For judge-provided numbers: enter the access token supplied in the Devpost testing instructions and an E.164 phone number such as <b>+14155550123</b>. The trigger is rate-limited and never exposes Twilio credentials to the browser.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:14px">
+        <label class="small">Access token<br><input id="triggerToken" type="password" autocomplete="off" style="width:100%;border-radius:12px;border:1px solid #31516f;background:#06111f;color:var(--text);padding:12px"></label>
+        <label class="small">Judge phone number<br><input id="triggerTo" inputmode="tel" placeholder="+16505550123" style="width:100%;border-radius:12px;border:1px solid #31516f;background:#06111f;color:var(--text);padding:12px"></label>
+        <button onclick="triggerCall()">Call now</button>
+      </div>
+      <div class="out small" id="triggerOut" style="margin-top:12px;min-height:44px">Trigger status will appear here.</div>
+    </section>
+
+    <section class="card">
       <h2>Engineering details</h2>
       <table>
         <tr><th>Layer</th><th>Implementation</th><th>Why it matters</th></tr>
@@ -90,6 +101,16 @@
       'what if the market drops five percent?'
     ];
     function sample(i){document.getElementById('prompt').value=samples[i];runSim()}
+    async function triggerCall(){
+      const out=document.getElementById('triggerOut');out.textContent='Requesting outbound call…';
+      const base=location.hostname.endsWith('github.io')?'https://agentic-quant-operations.onrender.com':'';
+      const body=new URLSearchParams({token:document.getElementById('triggerToken').value,to:document.getElementById('triggerTo').value});
+      try{
+        const res=await fetch(base+'/twilio/outbound-call',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body});
+        const data=await res.json();
+        out.textContent=data.ok?('Outbound call requested. Detail: '+(data.detail||'accepted')):('Trigger failed: '+(data.error||data.detail||'unknown'));
+      }catch(e){out.textContent='Trigger endpoint unavailable.'}
+    }
     async function runSim(){
       const out=document.getElementById('out');out.textContent='Running quantitative simulation…';
       const base=location.hostname.endsWith('github.io')?'https://agentic-quant-operations.onrender.com':'';

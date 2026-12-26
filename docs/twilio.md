@@ -60,13 +60,14 @@ PUBLIC_BASE_URL=https://<public-host>
 TWILIO_ACCOUNT_SID=<Twilio account SID>
 TWILIO_AUTH_TOKEN=<Twilio auth token>
 TWILIO_FROM_NUMBER=<Twilio phone number in E.164 format>
+TWILIO_OUTBOUND_TOKEN=<judge access token for the hosted outbound-call trigger>
 # Optional LLM polish providers; deterministic analytics still work without them
 NEBIUS_API_KEY=<optional>
 OPENAI_API_KEY=<optional Transwarp TokenHub key>
 openAI2_API_KEY=<optional Omniakey key>
 ```
 
-Configure the Twilio phone number voice webhook to `POST https://<public-host>/twilio/twiml`.
+Configure the Twilio phone number voice webhook to `POST https://<public-host>/twilio/twiml`. The `/twilio/` page also exposes a token-protected, rate-limited outbound-call trigger for judge-provided phone numbers.
 
 ## Local validation
 
