@@ -32,6 +32,8 @@ def test_voice_portfolio_stress_and_sms_flow():
     sms = answer_prompt("text me the summary", state)
     assert sms["kind"] == "sms"
     assert "Stress test" in sms["sms"]
+    for phrase in ["send me the summary", "message me the summary", "send the summary", "text the summary"]:
+        assert answer_prompt(phrase, state)["kind"] == "sms"
 
 
 def test_ticker_answer_is_bounded_and_guardrailed():

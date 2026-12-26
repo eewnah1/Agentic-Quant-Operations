@@ -295,7 +295,16 @@ def answer_prompt(prompt: str, state: dict[str, Any]) -> dict[str, Any]:
     if "repeat" in lower or lower == "again":
         last = state.get("last_answer")
         return {"kind": "repeat", "text": last or "There is no prior answer to repeat yet. Ask for a ticker, portfolio, or stress test first.", "llm_eligible": False}
-    if "text me" in lower or "sms" in lower or "send me" in lower:
+    sms_requested = (
+        "text me" in lower
+        or "text the" in lower
+        or "sms" in lower
+        or "send me" in lower
+        or "send the" in lower
+        or "message me" in lower
+        or ("summary" in lower and any(term in lower for term in ["text", "test", "send", "message"]))
+    )
+    if sms_requested:
         if state.get("last_summary"):
             return {"kind": "sms", "text": "I am sending the latest risk action summary to the caller number now.", "sms": state["last_summary"], "llm_eligible": False}
         return {"kind": "sms-empty", "text": "There is no completed risk summary yet. Give me a portfolio or ticker first, then ask me to text the plan.", "llm_eligible": False}
