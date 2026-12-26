@@ -23,12 +23,13 @@ When configured, the ReportWriter performs two direct Nebius calls:
 ## Agent network
 
 1. **DataSteward** — records source, cache behavior, and observations per symbol
-2. **MarketAnalyst** — computes trend, RSI, volatility, Sharpe, drawdown, and verdict evidence
-3. **Backtester** — compares multiple momentum windows with turnover/cost sensitivity
-4. **PortfolioRiskEngine** — computes weighted volatility, VaR, drawdown, covariance contributions, and diversification benefit
-5. **StressTester** — estimates a transparent beta-weighted market shock by position
-6. **AllocationOptimizer** — creates risk-capped, evidence-ranked target weights with explicit cash residual
-7. **ReportWriter** — uses direct Nebius Token Factory inference for memo synthesis and committee review
+2. **CatalystResearcher** — retrieves current public catalysts through Tavily when configured
+3. **MarketAnalyst** — computes trend, RSI, volatility, Sharpe, drawdown, and verdict evidence
+4. **Backtester** — compares multiple momentum windows with turnover/cost sensitivity
+5. **PortfolioRiskEngine** — computes weighted volatility, VaR, drawdown, covariance contributions, and diversification benefit
+6. **StressTester** — estimates a transparent beta-weighted market shock by position
+7. **AllocationOptimizer** — creates risk-capped, evidence-ranked target weights with explicit cash residual
+8. **ReportWriter** — uses direct Nebius Token Factory inference for memo synthesis and committee review
 
 Every step is exposed in the dashboard’s execution trace as JSON so judges can inspect exactly what the system used.
 
@@ -52,6 +53,12 @@ Run locally:
 pip install -r requirements.txt
 uvicorn api:app --host 0.0.0.0 --port 8000
 # open http://localhost:8000/nebius/
+```
+
+Optional Tavily catalyst retrieval:
+
+```bash
+export TAVILY_API_KEY="..."
 ```
 
 Optional direct Nebius inference:
@@ -88,6 +95,7 @@ curl -X POST http://localhost:8000/api/nebius/copilot \
 - local analytics do the numerical work; hosted LLM inference is limited to synthesis/critique
 - one shared FastAPI service hosts multiple hackathon surfaces, avoiding duplicate infrastructure
 - GitHub Actions runs the unit test suite on every push
+- Tavily is optional and server-side only; when configured it adds current public catalyst context and makes the project eligible for the Best Use of Tavily sponsor prize
 
 ## Disclaimer
 

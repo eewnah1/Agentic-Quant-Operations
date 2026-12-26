@@ -21,8 +21,8 @@ def test_analytics_are_deterministic():
 def test_nebius_copilot_v2_shape():
     result = run_nebius_copilot(["SPY", "QQQ"], {"SPY": 40, "QQQ": 30, "CASH": 30}, days=90, market_shock=-0.05)
     assert result["network"] == "nebius-quant-copilot/v2"
-    assert len(result["steps"]) == 7
+    assert len(result["steps"]) == 8
     assert result["steps"][0]["agent"] == "DataSteward"
-    assert result["steps"][3]["agent"] == "PortfolioRiskEngine"
-    assert result["steps"][4]["output"]["portfolio_impact"] < 0
+    assert result["steps"][4]["agent"] == "PortfolioRiskEngine"
+    assert result["steps"][5]["output"]["portfolio_impact"] < 0
     assert result["nebius"]["base_url"].startswith("https://api.tokenfactory.nebius.com")

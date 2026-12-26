@@ -13,6 +13,7 @@ from .analytics import (
 )
 from .data import load_many
 from .llm import complete, complete_named_provider, llm_status
+from .news import tavily_catalysts
 
 
 @dataclass
@@ -188,6 +189,9 @@ def run_nebius_copilot(
     observations = {symbol: int(len(frame)) for symbol, frame in frames.items()}
     steps.append(AgentStep("DataSteward", "source validation, caching and reproducibility", {"sources": sources, "observations": observations, "symbols": symbols}, 0.95))
 
+    catalysts = tavily_catalysts(symbols)
+    steps.append(AgentStep("CatalystResearcher", "current public news and event context through Tavily when configured", catalysts, 0.78 if catalysts.get("items") else 0.58))
+
     portfolio = portfolio_snapshot(frames)
     market = _market_outputs(portfolio)
     steps.append(AgentStep("MarketAnalyst", "technical and regime analysis", market, 0.86))
@@ -214,6 +218,7 @@ def run_nebius_copilot(
     compact = {
         "inputs": {"symbols": symbols, "weights": weights, "market_shock": market_shock, "days": days},
         "market": {k: {"close": v["close"], "trend": v["trend_score"], "rsi": v["rsi_14"], "sharpe": v["sharpe"], "volatility": v["volatility"], "verdict": v["verdict"], "evidence": v["evidence"]} for k, v in market.items()},
+        "catalysts": catalysts.get("items", [])[:10],
         "weighted_portfolio": weighted,
         "stress": stress,
         "allocation": allocation,
@@ -264,6 +269,7 @@ def run_nebius_copilot(
             "direct_token_factory": bool(writer_output["direct_nebius"]),
             "configured": bool(os.getenv("NEBIUS_API_KEY")),
         },
+        "partner_integrations": {"tavily": {"configured": bool(catalysts.get("configured")), "role": "current catalyst retrieval"}},
         "steps": [asdict(step) for step in steps],
         "summary": memo,
     }
