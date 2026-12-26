@@ -5,6 +5,8 @@
 ## Play
 
 - Public demo: <https://eewnah1.github.io/Agentic-Quant-Operations/apps/cloud9/>
+- Demo video: <https://youtu.be/xq3aEp46iMk>
+- Devpost submission: <https://devpost.com/software/clutch-control>
 - Local: open `apps/cloud9/index.html` in a browser, or serve the repository root and open `/apps/cloud9/`.
 - Booth attract mode: add `?booth=1` to the URL. The game starts and cycles automatically for spectators.
 - Controls: click/touch action cards or use keyboard `1`, `2`, `3`, `4`.
@@ -23,7 +25,7 @@ There is no single fixed correct answer. The rules engine scores every action ag
 ## Why it fits a live event booth
 
 - Immediate start with no login, installation, backend, or network dependency.
-- Complete round in approximately 90 seconds.
+- Rounds are capped at 90 seconds, with earlier conversion wins for strong macro play.
 - Readable from a distance with large metrics and objective cards.
 - Touch-friendly action cards plus keyboard shortcuts.
 - Generated visual and audio feedback with no third-party game assets.

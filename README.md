@@ -50,7 +50,7 @@ Open:
 
 Static Open Agentic Web deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/agentic-web/ — official Stage 1 conformance result: PASS, with evidence in `docs/agentic-web-stage1-report.txt`. Its browser quantitative engine uses `apps/agentic-web/market-snapshot.json`, a public market-data snapshot refreshed by GitHub Actions, so no market-data server or paid data key is required.
 
-Static Cloud9 mini-game deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/cloud9/ — original dependency-free browser game with booth attract mode at `?booth=1`.
+Static Cloud9 mini-game deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/cloud9/ — original dependency-free browser game with booth attract mode at `?booth=1`. Demo video: https://youtu.be/xq3aEp46iMk. Devpost submission: https://devpost.com/software/clutch-control.
 
 ## Inference configuration
 
