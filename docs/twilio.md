@@ -67,7 +67,7 @@ OPENAI_API_KEY=<optional Transwarp TokenHub key>
 openAI2_API_KEY=<optional Omniakey key>
 ```
 
-Configure the Twilio phone number voice webhook to `POST https://<public-host>/twilio/twiml`. The `/twilio/` page also exposes a token-protected, rate-limited outbound-call trigger for judge-provided phone numbers.
+For trial setup, verify a user-owned recipient first with `python scripts/verify_twilio_caller_id.py +<E164-number>`, then run `python scripts/setup_twilio_voice.py` after the verification completes. Configure the Twilio phone number voice webhook to `POST https://<public-host>/twilio/twiml`. The `/twilio/` page also exposes a token-protected, rate-limited outbound-call trigger for judge-provided phone numbers.
 
 ## Local validation
 
