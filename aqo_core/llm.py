@@ -79,4 +79,21 @@ def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None =
         except Exception as exc:
             last = str(exc)[:240]
             continue
+    if os.getenv("ENABLE_POLLINATIONS_FALLBACK", "1") != "0":
+        try:
+            import httpx
+
+            response = httpx.post(
+                "https://text.pollinations.ai/",
+                json={
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user[:9000]}],
+                    "model": "openai-fast",
+                },
+                timeout=min(max(timeout, 3), 12),
+            )
+            if response.status_code == 200 and response.text.strip():
+                return LLMResult(text=response.text.strip(), provider="pollinations-nemotron-free", model="nemotron-3.5-lightning")
+            last = f"pollinations-status-{response.status_code}"
+        except Exception as exc:
+            last = str(exc)[:240]
     return LLMResult(None, "deterministic-local-reasoner", error=locals().get("last"))

@@ -32,13 +32,13 @@ Each agent emits structured JSON, a confidence estimate, duration, status, and e
 4. **Backtester** — validates simple momentum behavior deterministically before any narrative is generated.
 5. **RiskOfficer** — aligns weighted portfolio returns and calculates volatility, Sharpe, drawdown, historical VaR, covariance risk contributions, diversification benefit, and beta-weighted five-percent market-shock impact.
 6. **ReliabilityCritic** — inspects fallback use, risk threshold breaches, severe stress impact, and missing evidence. It produces warnings, reliability score, stance, and prioritized actions.
-7. **ReportWriter** — synthesizes the committee-style operations memo through an OpenAI-compatible LLM provider when configured, with a deterministic memo fallback preserving availability.
+7. **ReportWriter** — synthesizes the committee-style operations memo through an OpenAI-compatible LLM provider when configured, then a free anonymous community inference fallback when reachable, with a deterministic memo fallback preserving availability.
 
 ## Fault tolerance and latency controls
 
 - Worker exceptions are contained at the agent-boundary and marked `degraded` instead of crashing the mesh.
 - Market data uses cached repository snapshots first, keeping common runs fast and predictable.
-- External LLM inference is optional and time-bounded; if unavailable, the mesh uses deterministic evidence-grounded synthesis.
+- External LLM inference is optional and time-bounded; if unavailable or rate-limited, the mesh uses deterministic evidence-grounded synthesis.
 - Quantitative outputs are reproducible and inspectable, so judges can verify the underlying workflow instead of trusting prose.
 - Runs are stored in an ephemeral registry and the browser stores the latest trace locally for reload inspection.
 
