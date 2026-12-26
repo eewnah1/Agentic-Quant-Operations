@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, asdict
 from typing import Any
@@ -168,6 +169,20 @@ def _backtest_grid(frames: dict[str, Any]) -> dict[str, Any]:
     return output
 
 
+def _json_object(text: str | None) -> dict[str, Any]:
+    if not text:
+        return {}
+    start = text.find("{")
+    end = text.rfind("}")
+    if start < 0 or end <= start:
+        return {}
+    try:
+        value = json.loads(text[start : end + 1])
+        return value if isinstance(value, dict) else {}
+    except Exception:
+        return {}
+
+
 def run_nebius_copilot(
     symbols: list[str],
     weights: dict[str, float] | None = None,
@@ -225,18 +240,40 @@ def run_nebius_copilot(
         "backtest_leaders": {k: v.get("best", {}) for k, v in backtests.items()},
     }
     system = (
-        "You are the investment-committee writer for an institutional quantitative research copilot. "
+        "You are the investment-committee reasoning layer for an institutional quantitative research copilot. "
         "Use only the supplied evidence. Be concise, numeric, explicit about uncertainty, and never promise returns."
     )
-    prompt = "Write a decision memo with sections: thesis, evidence, portfolio risk, stress response, allocation stance, invalidation checks. JSON evidence: " + str(compact)
-    llm = complete_named_provider("nebius-token-factory", system, prompt, max_tokens=760, timeout=35)
-    review = None
-    memo = llm.text
-    if llm.text:
-        review_prompt = "Critique this draft for unsupported claims, missing risk caveats, and unclear actions; then provide the improved final memo only. Draft: " + llm.text
-        review = complete_named_provider("nebius-token-factory", system, review_prompt, max_tokens=820, timeout=35)
-        if review.text:
-            memo = review.text
+    committee_prompt = (
+        "Return only valid JSON with keys risk_stance, primary_opportunity, primary_risk, "
+        "allocation_adjustments, invalidation_triggers, and evidence_caveats. Ground every field in the evidence. "
+        "JSON evidence: " + str(compact)
+    )
+    committee_llm = complete_named_provider("nebius-token-factory", system, committee_prompt, max_tokens=520, timeout=35)
+    committee = _json_object(committee_llm.text)
+    committee_output = {
+        "structured_committee": committee or {
+            "risk_stance": "evidence-selective",
+            "primary_opportunity": "strongest risk-adjusted trend candidates",
+            "primary_risk": "stress sensitivity and covariance concentration",
+            "allocation_adjustments": "keep deterministic caps and explicit cash residual",
+            "invalidation_triggers": ["trend deterioration", "volatility expansion", "drawdown beyond stress estimate"],
+            "evidence_caveats": ["deterministic fallback used because direct Nebius inference was unavailable"],
+        },
+        "provider": committee_llm.provider if committee_llm.text and committee else "deterministic-local-reasoner",
+        "model": committee_llm.model if committee_llm.text and committee else None,
+        "parse_success": bool(committee),
+    }
+    steps.append(AgentStep("RiskCommittee", "direct Nebius structured risk reasoning constrained by deterministic evidence", committee_output, 0.84 if committee else 0.66))
+    compact["risk_committee"] = committee_output["structured_committee"]
+
+    prompt = (
+        "Write the final decision memo with sections: thesis, evidence, portfolio risk, stress response, allocation stance, "
+        "and invalidation checks. Incorporate the structured RiskCommittee output, but correct any unsupported or unclear claim. "
+        "JSON evidence: " + str(compact)
+    )
+    review = complete_named_provider("nebius-token-factory", system, prompt, max_tokens=820, timeout=35)
+    llm = review
+    memo = review.text
     if not memo:
         top_drivers = ", ".join(f"{row['symbol']} {row['shock']:.2%}" for row in stress.get("positions", [])[:3]) or "no stress drivers"
         memo = (
@@ -247,14 +284,18 @@ def run_nebius_copilot(
             "Allocation stance: " + "; ".join(f"{row['symbol']} {row['target_weight']:.1%}" for row in allocation) + ".\n"
             "Invalidation checks: trend deterioration, volatility expansion, drawdown beyond the stress estimate, and backtest degradation after transaction costs."
         )
+    memo_used = bool(review and review.text)
+    committee_used = bool(committee)
     writer_output = {
         "memo": memo,
-        "provider": (review.provider if review and review.text else llm.provider) if ((review and review.text) or llm.text) else "deterministic-local-reasoner",
-        "model": (review.model if review and review.text else llm.model) if ((review and review.text) or llm.text) else None,
-        "direct_nebius": bool((review and review.text) or llm.text),
-        "two_pass_committee_review": bool(review and review.text),
+        "provider": review.provider if memo_used else "deterministic-local-reasoner",
+        "model": review.model if memo_used else None,
+        "direct_nebius": memo_used or committee_used,
+        "memo_generated_by_nebius": memo_used,
+        "structured_committee_by_nebius": committee_used,
+        "two_pass_committee_review": memo_used and committee_used,
         "nebius_key_configured": bool(os.getenv("NEBIUS_API_KEY")),
-        "error": None if llm.text else llm.error,
+        "error": None if memo_used else review.error,
     }
     steps.append(AgentStep("ReportWriter", "direct Nebius Token Factory memo and committee review", writer_output, 0.86 if memo and writer_output["direct_nebius"] else 0.70))
 

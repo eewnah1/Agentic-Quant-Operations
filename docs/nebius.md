@@ -2,7 +2,7 @@
 
 QuantOps Nebius Copilot is an evidence-first portfolio risk research desk. It converts a list of tickers, portfolio weights, and a market-shock assumption into auditable quantitative evidence and a concise investment-committee memo.
 
-The project is intentionally not “chatbot first”: deterministic analytics produce the evidence, then Nebius Token Factory synthesizes and critiques the final memo when configured. This makes the AI output easier to inspect, reproduce, and challenge.
+The project is intentionally not “chatbot first”: deterministic analytics produce the evidence, then Nebius Token Factory performs structured risk-committee reasoning and final memo synthesis when configured. This makes the AI output easier to inspect, reproduce, and challenge.
 
 ## Direct Nebius Token Factory usage
 
@@ -15,10 +15,10 @@ The inference client calls Nebius Token Factory directly through its OpenAI-comp
 
 `aqo_core.llm.complete_named_provider("nebius-token-factory", ...)` is a strict provider path: if `NEBIUS_API_KEY` is absent, it does not silently route through another inference provider. The UI then labels the result as deterministic fallback.
 
-When configured, the ReportWriter performs two direct Nebius calls:
+When configured, the project performs two direct Nebius calls:
 
-1. draft the committee memo from structured quantitative evidence
-2. critique the draft for unsupported claims and missing risk caveats, then produce the final memo
+1. **RiskCommittee** produces structured risk reasoning constrained by the deterministic quantitative evidence
+2. **ReportWriter** writes the final investment-committee memo while correcting unsupported or unclear claims
 
 ## Agent network
 
@@ -29,7 +29,8 @@ When configured, the ReportWriter performs two direct Nebius calls:
 5. **PortfolioRiskEngine** — computes weighted volatility, VaR, drawdown, covariance contributions, and diversification benefit
 6. **StressTester** — estimates a transparent beta-weighted market shock by position
 7. **AllocationOptimizer** — creates risk-capped, evidence-ranked target weights with explicit cash residual
-8. **ReportWriter** — uses direct Nebius Token Factory inference for memo synthesis and committee review
+8. **RiskCommittee** — uses direct Nebius inference for structured risk reasoning constrained by deterministic evidence
+9. **ReportWriter** — uses direct Nebius Token Factory inference for memo synthesis and committee review
 
 Every step is exposed in the dashboard’s execution trace as JSON so judges can inspect exactly what the system used.
 
