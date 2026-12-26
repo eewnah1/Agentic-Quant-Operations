@@ -239,6 +239,7 @@ async def twilio_gather(request: Request) -> Response:
         return _gather_response("I did not catch that. Please repeat the ticker, portfolio, or stress-test request.", _public_base(request))
     VOICE_METRICS["prompts"] += 1
     result = await asyncio.to_thread(answer_prompt, prompt, state)
+    state["last_kind"] = str(result.get("kind") or "unknown")
     answer = str(result.get("text") or "I could not analyze that request.")
     if result.get("sms"):
         caller = state.get("from")
@@ -588,6 +589,7 @@ def twilio_ops() -> dict[str, Any]:
                 "session_id": session_id[-8:] if session_id else "",
                 "caller": _redact_phone(state.get("from")),
                 "portfolio_symbols": sorted((state.get("portfolio") or {}).keys()),
+                "last_kind": state.get("last_kind"),
                 "age_seconds": int(time.time() - float(state.get("created_at", time.time()))),
             }
         )
