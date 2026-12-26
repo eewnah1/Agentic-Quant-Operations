@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QuantOps Riskline — Twilio Voice AI</title>
+  <meta name="description" content="A real-time Twilio Conversation Relay voice agent for quantitative portfolio risk triage, stress testing, and mitigation planning." />
+  <style>
+    :root { color-scheme: dark; --bg:#050b14; --panel:#0c1626; --panel2:#101f34; --text:#eef6ff; --muted:#9db2c9; --cyan:#62d9ff; --green:#5cf2a4; --amber:#ffd166; --red:#ff6b7a; --line:#233d59; }
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(circle at 20% -10%,#123b5d 0,#050b14 34rem),var(--bg);color:var(--text)}
+    a{color:var(--cyan)} .wrap{max-width:1180px;margin:auto;padding:28px} .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:stretch;padding:34px 0}
+    .card{background:linear-gradient(180deg,rgba(16,31,52,.92),rgba(9,20,34,.94));border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 24px 80px #0007}
+    h1{font-size:clamp(2.5rem,7vw,5.6rem);line-height:.92;margin:0 0 18px;letter-spacing:-.07em} h2{margin:0 0 14px;font-size:1.35rem} h3{margin:0 0 8px} p{color:var(--muted);line-height:1.62}
+    .eyebrow{color:var(--green);font-weight:800;text-transform:uppercase;letter-spacing:.16em;font-size:.76rem}.big{font-size:1.13rem;color:#cfe1f3}.pill{display:inline-flex;border:1px solid #37617f;border-radius:999px;padding:7px 11px;margin:4px;color:#cbe7ff;background:#071523;font-size:.86rem}
+    .phone{font-size:clamp(1.7rem,4vw,3rem);font-weight:900;letter-spacing:.02em;color:var(--amber);margin:12px 0}.status{display:flex;gap:10px;align-items:center}.dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 18px var(--green)}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:22px 0}.feature b{color:#fff}.feature{font-size:.96rem;color:var(--muted);line-height:1.55}.feature h3{color:#fff}
+    .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0}.step{position:relative;background:#071523;border:1px solid var(--line);border-radius:16px;padding:14px;min-height:112px}.step:not(:last-child):after{content:'→';position:absolute;right:-12px;top:38%;color:var(--cyan);font-weight:900;z-index:2}.step b{display:block;color:#fff;margin-bottom:6px}.step span{font-size:.82rem;color:var(--muted);line-height:1.4}
+    textarea{width:100%;min-height:88px;border-radius:14px;border:1px solid #31516f;background:#06111f;color:var(--text);padding:14px;font:inherit;resize:vertical}button{border:0;border-radius:999px;padding:12px 18px;background:linear-gradient(135deg,var(--cyan),#7b61ff);color:#03101c;font-weight:900;cursor:pointer}button.secondary{background:#132941;color:#d9edff;border:1px solid #355979}.out{white-space:pre-wrap;background:#06111f;border:1px solid #25445f;border-radius:16px;padding:16px;min-height:96px;color:#dff2ff;line-height:1.55}.small{font-size:.84rem}.script{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#06111f;border-radius:16px;border:1px solid #25445f;padding:16px;color:#cfe6f9;line-height:1.6}
+    table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{border-bottom:1px solid #203852;padding:10px;text-align:left}th{color:#dff2ff}td{color:var(--muted)}
+    footer{padding:30px 0;color:var(--muted)} @media(max-width:900px){.hero,.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.step:after{display:none}.wrap{padding:18px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Twilio Conversation Relay · real-time voice AI</div>
+        <h1>QuantOps Riskline</h1>
+        <p class="big">A phone-first portfolio risk copilot. A trader calls, speaks positions naturally, interrupts when needed, and receives quantified exposure, beta-weighted stress impact, mitigation steps, and an SMS audit summary — without opening a dashboard.</p>
+        <div>
+          <span class="pill">Stateful portfolio intake</span><span class="pill">Semantic turn detection</span><span class="pill">Interruptible streaming TTS</span><span class="pill">Deterministic quantitative fallback</span><span class="pill">SMS action plan</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="status"><span class="dot"></span><b>Voice service endpoint live</b></div>
+        <div class="phone" id="phone">Phone number in testing instructions</div>
+        <p>Judges use the phone number supplied in the Devpost testing instructions. This page provides the architecture and a text simulation of the same agent logic; telephony and SMS side effects occur only through the real Twilio call.</p>
+        <p class="small">Suggested first words: <b>“My portfolio is forty percent SPY, thirty percent QQQ, twenty percent Nvidia, and ten percent cash.”</b></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Live call flow</h2>
+      <div class="flow">
+        <div class="step"><b>1. PSTN call</b><span>Twilio Voice receives the inbound call and invokes the TwiML webhook.</span></div>
+        <div class="step"><b>2. Conversation Relay</b><span>Deepgram transcription, semantic turn detection, interruption handling, DTMF, and Google TTS.</span></div>
+        <div class="step"><b>3. WebSocket agent</b><span>FastAPI receives final prompts, preserves reconnectable session state, and streams response tokens.</span></div>
+        <div class="step"><b>4. Quant tools</b><span>Daily market snapshot cache, weighted volatility, VaR, drawdown, beta contributions, stress estimates, and allocation guardrails.</span></div>
+        <div class="step"><b>5. Action</b><span>The caller hears a concise answer and can request an SMS audit summary through the Twilio Messages API.</span></div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card feature"><h3>Real work, not a FAQ bot</h3>It converts spoken allocations into a stateful portfolio, calculates portfolio-level risk rather than single-stock trivia, runs scenario impact, and produces a concrete mitigation sequence.</div>
+      <div class="card feature"><h3>Built for phone latency</h3>Final transcripts are processed only at end-of-turn. Market data is cached, analytics are deterministic and bounded, responses stream in chunks, and callers can interrupt or press 1 to repeat / 9 to end.</div>
+      <div class="card feature"><h3>Transparent risk posture</h3>Answers expose assumptions, uncertainty, and a not-financial-advice guardrail. The deterministic engine remains available when external LLM inference is slow or unavailable.</div>
+    </section>
+
+    <section class="hero" style="padding-top:0">
+      <div class="card">
+        <h2>Text simulation of agent logic</h2>
+        <p class="small">This uses the same production prompt parser and quantitative engine. SMS is intentionally disabled in the simulation.</p>
+        <textarea id="prompt">what if the market drops five percent?</textarea>
+        <div style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap"><button onclick="runSim()">Run simulation</button><button class="secondary" onclick="sample(0)">Portfolio sample</button><button class="secondary" onclick="sample(1)">Ticker sample</button><button class="secondary" onclick="sample(2)">Stress sample</button></div>
+        <div class="out" id="out">Response will appear here.</div>
+      </div>
+      <div class="card">
+        <h2>Judge demo script</h2>
+        <div class="script">Caller: “Analyze Nvidia.”<br>Agent: trend, volatility, Sharpe, caveat.<br><br>Caller: “My portfolio is forty percent SPY, thirty percent QQQ, twenty percent Nvidia, and ten percent cash.”<br>Agent: weighted volatility, VaR, risk drivers.<br><br>Caller: “What if the market drops five percent?”<br>Agent: beta-weighted downside and severity.<br><br>Caller interrupts, then says: “Give me a mitigation plan and text me the summary.”<br>Agent: action sequence + SMS through Twilio.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Engineering details</h2>
+      <table>
+        <tr><th>Layer</th><th>Implementation</th><th>Why it matters</th></tr>
+        <tr><td>Telephony</td><td>Twilio Voice + Conversation Relay + Messages API</td><td>Real phone access, production-grade speech infrastructure, SMS completion.</td></tr>
+        <tr><td>Conversation</td><td>Semantic turn detection, partial prompt filtering, interruption generation control, reconnectable session state</td><td>Natural turn-taking and graceful recovery instead of a rigid IVR.</td></tr>
+        <tr><td>Quant engine</td><td>Weighted covariance risk contributions, VaR, volatility, Sharpe, drawdown, beta stress assumptions</td><td>Non-trivial deterministic calculations that are inspectable and repeatable.</td></tr>
+        <tr><td>AI orchestration</td><td>OpenAI-compatible LLM polishes open-ended synthesis while deterministic fallback preserves bounded latency</td><td>Uses AI where it helps without making the phone call depend entirely on a model provider.</td></tr>
+      </table>
+    </section>
+
+    <footer>QuantOps Riskline is hackathon research software. It provides quantitative analysis and transparent scenario estimates, not personalized financial advice or return guarantees.</footer>
+  </main>
+  <script>
+    const samples=[
+      'my portfolio is forty percent SPY, thirty percent QQQ, twenty percent Nvidia, and ten percent cash',
+      'analyze Nvidia',
+      'what if the market drops five percent?'
+    ];
+    function sample(i){document.getElementById('prompt').value=samples[i];runSim()}
+    async function runSim(){
+      const out=document.getElementById('out');out.textContent='Running quantitative simulation…';
+      const base=location.hostname.endsWith('github.io')?'https://agentic-quant-operations.onrender.com':'';
+      try{
+        const res=await fetch(base+'/twilio/simulate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:document.getElementById('prompt').value,portfolio:{SPY:40,QQQ:30,NVDA:20,CASH:10}})});
+        const data=await res.json();
+        out.textContent=(data.kind||'response').toUpperCase()+'\n\n'+(data.text||JSON.stringify(data,null,2));
+      }catch(e){out.textContent='Simulation endpoint unavailable. The production voice path is /twilio/ws.'}
+    }
+  </script>
+</body>
+</html>

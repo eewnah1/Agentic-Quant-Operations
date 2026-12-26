@@ -116,3 +116,107 @@ def portfolio_snapshot(frames: dict[str, pd.DataFrame]) -> dict[str, Any]:
     avg_sharpe = float(np.mean([r.get("sharpe", 0) for r in rows])) if rows else 0
     risk_score = max(0, min(100, round(avg_vol * 180 + max(0, -avg_sharpe) * 12)))
     return {"assets": rows, "correlation": correlation, "portfolio_risk_score": risk_score}
+
+
+def weighted_portfolio_snapshot(frames: dict[str, pd.DataFrame], weights: dict[str, float]) -> dict[str, Any]:
+    """Risk analytics for a weighted portfolio using aligned daily returns.
+
+    Weights may be percentages or fractions. A CASH weight is treated as zero-risk
+    and excluded from market returns while remaining in the reported allocation.
+    """
+    clean = {k.upper(): max(0.0, float(v)) for k, v in weights.items() if float(v) > 0}
+    total = sum(clean.values())
+    if not clean or total <= 0:
+        return {"error": "portfolio weights are empty"}
+    clean = {k: v / total for k, v in clean.items()}
+    cash_weight = clean.get("CASH", 0.0)
+    market_weights = {k: v for k, v in clean.items() if k != "CASH" and k in frames}
+    market_total = sum(market_weights.values())
+    if not market_weights or market_total <= 0:
+        return {"error": "no market positions match available data", "cash_weight": round(cash_weight, 4)}
+
+    normalized = {k: v / market_total for k, v in market_weights.items()}
+    series = []
+    for symbol, weight in normalized.items():
+        series.append(returns(frames[symbol]).rename(symbol))
+    aligned = pd.concat(series, axis=1).dropna()
+    if aligned.empty:
+        return {"error": "not enough overlapping market history"}
+    weight_vector = pd.Series(normalized)
+    port_returns = aligned.mul(weight_vector, axis=1).sum(axis=1)
+    frame = pd.DataFrame({"Close": (1 + port_returns).cumprod() * 100})
+    metrics = risk_metrics(frame)
+    ann_return = float((1 + port_returns).prod() ** (TRADING_DAYS / max(1, len(port_returns))) - 1)
+
+    covariance = aligned.cov() * TRADING_DAYS
+    port_variance = float(weight_vector @ covariance @ weight_vector) if len(weight_vector) > 1 else float(covariance.iloc[0, 0])
+    contributions = {}
+    if port_variance > 0:
+        marginal = covariance @ weight_vector
+        contributions = {
+            symbol: round(float(weight_vector[symbol] * marginal[symbol] / port_variance), 4)
+            for symbol in weight_vector.index
+        }
+    weighted_vol = float(np.sum(weight_vector * aligned.std() * math.sqrt(TRADING_DAYS)))
+    diversification_benefit = weighted_vol - metrics.get("volatility", 0)
+    risk_score = max(0, min(100, round(metrics.get("volatility", 0) * 180 + abs(metrics.get("max_drawdown", 0)) * 80)))
+    return {
+        "weights": {k: round(v, 4) for k, v in clean.items()},
+        "cash_weight": round(cash_weight, 4),
+        "annualized_return": round(ann_return, 4),
+        "volatility": metrics.get("volatility", 0),
+        "sharpe": metrics.get("sharpe", 0),
+        "max_drawdown": metrics.get("max_drawdown", 0),
+        "var_95": metrics.get("var_95", 0),
+        "var_99": metrics.get("var_99", 0),
+        "risk_score": risk_score,
+        "risk_contributions": contributions,
+        "diversification_benefit": round(float(diversification_benefit), 4),
+        "observations": int(len(port_returns)),
+    }
+
+
+def stress_test_portfolio(
+    frames: dict[str, pd.DataFrame],
+    weights: dict[str, float],
+    market_shock: float = -0.05,
+) -> dict[str, Any]:
+    """Estimate a first-order beta-weighted market shock.
+
+    This is deliberately transparent and approximate: betas are measured against
+    SPY when available, otherwise against the first portfolio asset. It is a stress
+    estimate, not a forecast.
+    """
+    clean = {k.upper(): max(0.0, float(v)) for k, v in weights.items() if float(v) > 0 and k.upper() != "CASH"}
+    total = sum(clean.values())
+    if not clean or total <= 0:
+        return {"error": "portfolio weights are empty"}
+    weights_norm = {k: v / total for k, v in clean.items() if k in frames}
+    benchmark_symbol = "SPY" if "SPY" in frames else next(iter(frames))
+    benchmark = returns(frames[benchmark_symbol])
+    rows = []
+    impact = 0.0
+    for symbol, weight in weights_norm.items():
+        asset = returns(frames[symbol])
+        aligned = pd.concat([asset, benchmark], axis=1, keys=["asset", "benchmark"]).dropna()
+        if len(aligned) > 10 and float(aligned["benchmark"].var()) > 0:
+            beta = float(aligned["asset"].cov(aligned["benchmark"]) / aligned["benchmark"].var())
+        else:
+            beta = 1.0
+        beta = max(-1.5, min(2.5, beta))
+        shock = weight * beta * market_shock
+        impact += shock
+        rows.append({"symbol": symbol, "weight": round(weight, 4), "beta": round(beta, 3), "shock": round(shock, 4)})
+    rows.sort(key=lambda row: row["shock"])
+    cash_weight = sum(max(0.0, float(v)) for k, v in weights.items() if k.upper() == "CASH") / max(1e-9, sum(float(v) for v in weights.values()))
+    impact *= 1 - min(0.95, cash_weight)
+    severity = "severe" if impact <= -0.055 else "elevated" if impact <= -0.03 else "moderate" if impact <= -0.012 else "contained"
+    return {
+        "market_shock": round(float(market_shock), 4),
+        "portfolio_impact": round(float(impact), 4),
+        "severity": severity,
+        "positions": rows,
+        "largest_driver": rows[0]["symbol"] if rows else None,
+        "cash_weight": round(float(cash_weight), 4),
+        "assumption": "beta-weighted first-order estimate against SPY or the first available portfolio asset",
+    }

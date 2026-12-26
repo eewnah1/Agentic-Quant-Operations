@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import html
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from aqo_core.agents import run_research_network
 from aqo_core.llm import complete, llm_status
+from aqo_core.voice import answer_prompt, enhance_answer_with_llm
 
 ROOT = Path(__file__).parent
 app = FastAPI(title="Agentic Quant Operations", version="0.1.0")
@@ -79,63 +82,279 @@ def agent_network_well_known() -> FileResponse:
 
 
 # Twilio Conversation Relay entrypoint. Set PUBLIC_BASE_URL to the deployed HTTPS origin.
+VOICE_SESSIONS: dict[str, dict[str, Any]] = {}
+VOICE_METRICS: dict[str, Any] = {
+    "sessions": 0,
+    "reconnects": 0,
+    "prompts": 0,
+    "interruptions": 0,
+    "sms_sent": 0,
+    "errors": 0,
+    "started_at": int(time.time()),
+}
+
+
 @app.api_route("/twilio/twiml", methods=["GET", "POST"])
 def twiml() -> Response:
     base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
     if base.startswith("https://"):
         ws = "wss://" + base[len("https://") :] + "/twilio/ws"
+        action = base + "/twilio/session-end"
     else:
         ws = "wss://localhost:8000/twilio/ws"
-    greeting = "Agentic Quant Operations online. Ask about market risk, momentum, portfolio exposure, or a ticker analysis."
-    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<Response><Connect><ConversationRelay url="{html.escape(ws, quote=True)}" welcomeGreeting="{html.escape(greeting, quote=True)}" ttsProvider="Google" voice="en-US-Wavenet-D" /></Connect></Response>"""
+        action = ""
+    greeting = (
+        "QuantOps Riskline online. I can analyze a ticker, lock in your portfolio, run a market shock stress test, "
+        "and text you the mitigation summary. What position or portfolio should I triage first?"
+    )
+    attrs = {
+        "url": ws,
+        "welcomeGreeting": greeting,
+        "welcomeGreetingInterruptible": "speech",
+        "language": "en-US",
+        "ttsProvider": "Google",
+        "voice": "en-US-Wavenet-D",
+        "transcriptionProvider": "Deepgram",
+        "speechModel": "nova-3-general",
+        "turnDetection": "true",
+        "includeInPrompt": "turn-state",
+        "partialPrompts": "true",
+        "interruptible": "any",
+        "interruptSensitivity": "medium",
+        "reportInputDuringAgentSpeech": "any",
+        "dtmfDetection": "true",
+        "speechTimeout": "auto",
+        "applicationReconnect": "true",
+    }
+    attr_text = " ".join(f'{key}="{html.escape(str(value), quote=True)}"' for key, value in attrs.items())
+    action_attr = f' action="{html.escape(action, quote=True)}" method="POST"' if action else ""
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<Response><Connect{action_attr}><ConversationRelay {attr_text}>'
+        '<Parameter name="surface" value="quantops-riskline" />'
+        '</ConversationRelay></Connect></Response>'
+    )
     return Response(content=xml, media_type="text/xml")
 
 
-def _voice_answer(text: str) -> str:
-    stop = {
-        "A", "AN", "AND", "ARE", "AT", "FOR", "FROM", "HOW", "IN", "IS", "IT", "ME", "OF", "ON", "OR", "THE",
-        "TO", "WHAT", "WHEN", "WITH", "SHOW", "TELL", "ABOUT", "RISK", "RISKS", "PRICE", "MARKET", "STOCK", "STOCKS",
-        "ANALYZE", "ANALYSIS", "CHECK", "LOOK", "PLEASE", "SPYDER", "TICKER", "TICKERS", "PORTFOLIO", "MOMENTUM",
-    }
-    symbols = []
-    for token in re.findall(r"\b[A-Z][A-Z.-]{0,5}\b", text.upper()):
-        clean = token.strip(".-")
-        if 1 <= len(clean) <= 5 and clean.isalpha() and clean not in stop and clean not in symbols:
-            symbols.append(clean)
-    if not symbols:
-        symbols = ["SPY", "QQQ"]
-    result = run_research_network(symbols[:3], 120)
-    market = result["steps"][0]["output"]
-    parts = []
-    for symbol, row in list(market.items())[:3]:
-        parts.append(f"{symbol} is {row['verdict']} at {row['close']}, RSI {row['rsi_14']}, Sharpe {row['sharpe']}")
-    return ". ".join(parts) + ". This is analysis, not financial advice. Use position limits and validate with current market data."
+@app.api_route("/twilio/session-end", methods=["GET", "POST"])
+def twilio_session_end() -> Response:
+    return Response(content='<?xml version="1.0" encoding="UTF-8"?><Response></Response>', media_type="text/xml")
+
+
+def _voice_chunks(text: str) -> list[str]:
+    sentences: list[str] = []
+    start_index = 0
+    for index, char in enumerate(text):
+        if char not in ".!?":
+            continue
+        previous_char = text[index - 1] if index else ""
+        next_char = text[index + 1] if index + 1 < len(text) else ""
+        if char == "." and previous_char.isdigit() and next_char.isdigit():
+            continue
+        if next_char and not next_char.isspace():
+            continue
+        part = text[start_index : index + 1].strip()
+        if part:
+            sentences.append(part)
+        start_index = index + 1
+    tail = text[start_index:].strip()
+    if tail:
+        sentences.append(tail)
+    chunks: list[str] = []
+    for sentence in sentences:
+        if len(sentence) <= 180:
+            chunks.append(sentence + " ")
+        else:
+            pieces = [piece.strip() for piece in sentence.split(",") if piece.strip()]
+            current = ""
+            for piece in pieces:
+                candidate = (current + ", " + piece).strip(", ")
+                if len(candidate) > 160 and current:
+                    chunks.append(current + ". ")
+                    current = piece
+                else:
+                    current = candidate
+            if current:
+                chunks.append(current + ". ")
+    return chunks or ["I could not produce a response. "]
+
+
+async def _send_voice(websocket: WebSocket, text: str) -> None:
+    chunks = _voice_chunks(text)
+    for index, chunk in enumerate(chunks):
+        await websocket.send_json(
+            {
+                "type": "text",
+                "token": chunk,
+                "last": index == len(chunks) - 1,
+                "interruptible": True,
+                "preemptible": True,
+            }
+        )
+
+
+def send_twilio_sms(to: str, body: str) -> tuple[bool, str]:
+    sid = os.getenv("TWILIO_ACCOUNT_SID")
+    token = os.getenv("TWILIO_AUTH_TOKEN")
+    sender = os.getenv("TWILIO_FROM_NUMBER")
+    if not sid or not token or not sender:
+        return False, "Twilio messaging environment is not configured"
+    try:
+        import httpx
+
+        response = httpx.post(
+            f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+            auth=(sid, token),
+            data={"From": sender, "To": to, "Body": body[:1500]},
+            timeout=10,
+        )
+        if response.status_code < 300:
+            return True, "sent"
+        return False, f"Twilio API returned {response.status_code}"
+    except Exception as exc:
+        return False, str(exc)[:120]
+
+
+def _redact_phone(value: str | None) -> str:
+    if not value:
+        return ""
+    return "***" + value[-4:]
+
+
+async def _process_voice_prompt(websocket: WebSocket, state: dict[str, Any], prompt: str) -> None:
+    generation = int(state.get("generation", 0))
+    result = await asyncio.to_thread(answer_prompt, prompt, state)
+    if generation != int(state.get("generation", 0)):
+        return
+    answer = str(result.get("text") or "I could not analyze that request.")
+    if result.get("llm_eligible") and os.getenv("VOICE_LLM_POLISH", "1") != "0":
+        try:
+            polished = await asyncio.wait_for(
+                asyncio.to_thread(enhance_answer_with_llm, str(result.get("kind")), prompt, answer, result.get("analysis") or result.get("summary")),
+                timeout=8,
+            )
+            if polished:
+                answer = polished
+        except Exception:
+            pass
+    if result.get("sms"):
+        caller = state.get("from")
+        if caller:
+            sent, detail = await asyncio.to_thread(send_twilio_sms, caller, str(result["sms"]))
+            if sent:
+                VOICE_METRICS["sms_sent"] += 1
+            else:
+                answer = "I prepared the risk summary, but SMS delivery is unavailable right now. The analysis is still valid, and you can ask me to repeat it."
+    if generation != int(state.get("generation", 0)):
+        return
+    await _send_voice(websocket, answer)
+    if result.get("end"):
+        await asyncio.sleep(min(9, max(3, len(answer) / 16)))
+        try:
+            await websocket.send_json({"type": "end", "handoffData": '{"reasonCode":"caller-complete","reason":"caller ended riskline session"}'})
+        except Exception:
+            pass
 
 
 @app.websocket("/twilio/ws")
 async def twilio_ws(websocket: WebSocket) -> None:
     await websocket.accept()
-    history: list[dict[str, str]] = []
+    state: dict[str, Any] = {"generation": 0, "created_at": time.time()}
+    tasks: set[asyncio.Task] = set()
     try:
         while True:
             event = await websocket.receive_json()
             etype = event.get("type")
-            if etype == "prompt":
+            if etype == "setup":
+                session_id = str(event.get("sessionId") or "")
+                if session_id and session_id in VOICE_SESSIONS:
+                    state = VOICE_SESSIONS[session_id]
+                    state["generation"] = int(state.get("generation", 0)) + 1
+                    VOICE_METRICS["reconnects"] += 1
+                else:
+                    state = {
+                        "generation": 0,
+                        "created_at": time.time(),
+                        "session_id": session_id,
+                        "from": event.get("from"),
+                        "to": event.get("to"),
+                        "call_sid": event.get("callSid"),
+                    }
+                    if session_id:
+                        VOICE_SESSIONS[session_id] = state
+                    VOICE_METRICS["sessions"] += 1
+            elif etype == "prompt":
+                if not event.get("last", True):
+                    continue
                 prompt = event.get("voicePrompt") or event.get("text") or ""
-                system = "You are a concise voice-first trading risk assistant. Answer in under 55 words, spoken style, never promise returns."
-                llm = complete(system, "Caller said: " + prompt, max_tokens=180)
-                answer = llm.text or _voice_answer(prompt)
-                await websocket.send_json({"type": "text", "token": answer, "last": True})
-            elif etype == "setup":
-                await websocket.send_json({"type": "text", "token": "", "last": True})
+                if not prompt.strip():
+                    continue
+                state["generation"] = int(state.get("generation", 0)) + 1
+                VOICE_METRICS["prompts"] += 1
+                task = asyncio.create_task(_process_voice_prompt(websocket, state, prompt))
+                tasks.add(task)
+                task.add_done_callback(tasks.discard)
+            elif etype == "interrupt":
+                state["generation"] = int(state.get("generation", 0)) + 1
+                VOICE_METRICS["interruptions"] += 1
+            elif etype == "dtmf":
+                digit = str(event.get("digit") or "")
+                if digit == "1" and state.get("last_answer"):
+                    await _send_voice(websocket, str(state["last_answer"]))
+                elif digit == "9":
+                    await websocket.send_json({"type": "end", "handoffData": '{"reasonCode":"dtmf-end","reason":"caller pressed 9"}'})
+            elif etype == "error":
+                VOICE_METRICS["errors"] += 1
     except WebSocketDisconnect:
         return
     except Exception:
+        VOICE_METRICS["errors"] += 1
         try:
-            await websocket.send_json({"type": "text", "token": "I hit a temporary analysis error. Please repeat the ticker or risk question.", "last": True})
+            await _send_voice(websocket, "I hit a temporary analysis error. Please repeat the ticker, portfolio, or stress-test request.")
         except Exception:
             pass
+    finally:
+        for task in tasks:
+            task.cancel()
+
+
+class VoiceSimulationRequest(BaseModel):
+    prompt: str
+    portfolio: dict[str, float] | None = None
+
+
+@app.post("/twilio/simulate")
+def twilio_simulate(req: VoiceSimulationRequest) -> dict[str, Any]:
+    state: dict[str, Any] = {"portfolio": req.portfolio or {}}
+    result = answer_prompt(req.prompt, state)
+    return {
+        "kind": result.get("kind"),
+        "text": result.get("text"),
+        "summary": result.get("summary"),
+        "portfolio": state.get("portfolio"),
+        "note": "Text simulation of the same deterministic voice-agent logic; SMS and telephony side effects are disabled here.",
+    }
+
+
+@app.get("/twilio/ops")
+def twilio_ops() -> dict[str, Any]:
+    sessions = []
+    for session_id, state in list(VOICE_SESSIONS.items())[-20:]:
+        sessions.append(
+            {
+                "session_id": session_id[-8:] if session_id else "",
+                "caller": _redact_phone(state.get("from")),
+                "portfolio_symbols": sorted((state.get("portfolio") or {}).keys()),
+                "age_seconds": int(time.time() - float(state.get("created_at", time.time()))),
+            }
+        )
+    return {"metrics": VOICE_METRICS, "recent_sessions": sessions}
+
+
+@app.get("/twilio/")
+def twilio_app() -> FileResponse:
+    return _static_page("apps/twilio/index.html")
 
 
 for name, directory in [("nebius-static", ROOT / "apps" / "nebius"), ("agentic-static", ROOT / "apps" / "agentic-web"), ("cloud9-static", ROOT / "apps" / "cloud9")]:

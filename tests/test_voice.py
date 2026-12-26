@@ -1,0 +1,46 @@
+from fastapi.testclient import TestClient
+
+from api import app
+from aqo_core.voice import answer_prompt, parse_portfolio
+
+
+def test_spoken_portfolio_parser_digits_and_words():
+    digits = parse_portfolio("my portfolio is 40 percent SPY, 30 percent QQQ, 20 percent nvidia and 10 percent cash")
+    words = parse_portfolio("my portfolio is forty percent SPY, thirty percent QQQ, twenty percent Nvidia, and ten percent cash")
+    assert digits == {"SPY": 40.0, "QQQ": 30.0, "NVDA": 20.0, "CASH": 10.0}
+    assert words == digits
+
+
+def test_voice_portfolio_stress_and_sms_flow():
+    state = {}
+    portfolio = answer_prompt("my portfolio is forty percent SPY, thirty percent QQQ, twenty percent Nvidia, and ten percent cash", state)
+    assert portfolio["kind"] == "portfolio"
+    assert "risk score" in portfolio["text"]
+    stress = answer_prompt("what if the market drops five percent?", state)
+    assert stress["kind"] == "stress"
+    assert "scenario estimate" in stress["text"]
+    sms = answer_prompt("text me the summary", state)
+    assert sms["kind"] == "sms"
+    assert "Stress test" in sms["sms"]
+
+
+def test_ticker_answer_is_bounded_and_guardrailed():
+    result = answer_prompt("analyze nvidia", {})
+    assert result["kind"] == "ticker"
+    assert "N V D A" in result["text"]
+    assert "not financial advice" in result["text"]
+    assert len(result["text"]) < 500
+
+
+def test_twiml_and_simulation_endpoints():
+    client = TestClient(app)
+    twiml = client.get("/twilio/twiml")
+    assert twiml.status_code == 200
+    assert "ConversationRelay" in twiml.text
+    assert "turnDetection=\"true\"" in twiml.text
+    assert "applicationReconnect=\"true\"" in twiml.text
+    response = client.post("/twilio/simulate", json={"prompt": "analyze apple"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["kind"] == "ticker"
+    assert "not financial advice" in body["text"]

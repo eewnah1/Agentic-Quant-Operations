@@ -49,7 +49,7 @@ def llm_status() -> dict[str, Any]:
     }
 
 
-def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None = None) -> LLMResult:
+def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None = None, timeout: int = 45) -> LLMResult:
     """Call the first configured OpenAI-compatible provider. Never raises for missing config."""
     providers = sorted(PROVIDERS, key=lambda p: 0 if prefer and p["name"] == prefer else 1)
     try:
@@ -65,7 +65,7 @@ def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None =
             client = OpenAI(
                 base_url=os.getenv(provider["base_env"], provider["base"]),
                 api_key=key,
-                timeout=45,
+                timeout=timeout,
                 max_retries=0,
             )
             response = client.chat.completions.create(

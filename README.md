@@ -15,7 +15,7 @@ A unified, low-cost agentic quantitative-operations platform differentiated into
 │ └─ OpenAI-compatible inference abstraction                 │
 ├────────────────────────────────────────────────────────────┤
 │ apps/nebius       Research copilot dashboard               │
-│ apps/twilio       Voice-first market/risk assistant        │
+│ apps/twilio       QuantOps Riskline voice risk copilot       │
 │ apps/agentic-web  Browser-executable open agent network    │
 │ apps/cloud9       Original esports event mini-game         │
 │ apps/codegeist    Atlassian Forge/Rovo/MCP release copilot │
@@ -46,6 +46,7 @@ Open:
 - `/agentic/` — open agentic web site through the unified backend
 - `/cloud9/` — browser mini-game through the unified backend
 - `/docs` — API schema
+- `/twilio/` — QuantOps Riskline architecture and simulation dashboard
 - `/twilio/twiml` — Twilio Conversation Relay entrypoint
 
 Static Open Agentic Web deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/agentic-web/ — official Stage 1 conformance result: PASS, with evidence in `docs/agentic-web-stage1-report.txt`. Its browser quantitative engine uses `apps/agentic-web/market-snapshot.json`, a public market-data snapshot refreshed by GitHub Actions, so no market-data server or paid data key is required.
@@ -66,7 +67,7 @@ Set `NEBIUS_MODEL`, `TRANSWARP_MODEL`, or `OMNIAKEY_MODEL` to override model def
 
 - [Codegeist: QuantRelease](apps/codegeist/README.md)
 - [Nebius: QuantOps research copilot](docs/nebius.md)
-- [Twilio: voice trading/risk assistant](docs/twilio.md)
+- [Twilio: QuantOps Riskline voice copilot](docs/twilio.md)
 - [Cloud9: Clutch Control mini-game](docs/cloud9.md)
 - [AI-powered JetBrains workflow showcase](AI_SHOWCASE.md)
 - [Open Agentic Web: portable quant network](docs/agentic-web.md)
