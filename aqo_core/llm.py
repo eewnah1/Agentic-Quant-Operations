@@ -49,7 +49,7 @@ def llm_status() -> dict[str, Any]:
     }
 
 
-def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None = None, timeout: int = 45) -> LLMResult:
+def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None = None, timeout: int = 45, use_free_fallback: bool = True) -> LLMResult:
     """Call the first configured OpenAI-compatible provider. Never raises for missing config."""
     providers = sorted(PROVIDERS, key=lambda p: 0 if prefer and p["name"] == prefer else 1)
     try:
@@ -79,7 +79,7 @@ def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None =
         except Exception as exc:
             last = str(exc)[:240]
             continue
-    if os.getenv("ENABLE_POLLINATIONS_FALLBACK", "1") != "0":
+    if use_free_fallback and os.getenv("ENABLE_POLLINATIONS_FALLBACK", "1") != "0":
         try:
             import httpx
 

@@ -63,6 +63,7 @@ TWILIO_FROM_NUMBER=<Twilio phone number in E.164 format>
 TWILIO_OUTBOUND_TOKEN=<judge access token for the hosted outbound-call trigger>
 TWILIO_VOICE_MODE=gather # set conversation-relay after upgrading
 TWILIO_ENABLE_RECORDING=false # set true after upgrading when recording is allowed
+VOICE_LLM_POLISH=0 # optional bounded LLM phrasing; deterministic output remains the fallback
 # Optional LLM polish providers; deterministic analytics still work without them
 NEBIUS_API_KEY=<optional>
 OPENAI_API_KEY=<optional Transwarp TokenHub key>

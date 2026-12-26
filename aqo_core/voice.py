@@ -380,7 +380,7 @@ def enhance_answer_with_llm(kind: str, prompt: str, answer: str, evidence: Any =
         "Preserve every number and uncertainty caveat, use natural spoken language, stay under 70 words, and never promise returns or give personalized financial advice."
     )
     user = f"Caller said: {prompt}\nDeterministic answer: {answer}\nEvidence: {evidence or 'not supplied'}"
-    result = complete(system, user, max_tokens=150, timeout=2)
+    result = complete(system, user, max_tokens=150, timeout=2, use_free_fallback=False)
     if not result.text:
         return answer
     cleaned = " ".join(result.text.strip().split())

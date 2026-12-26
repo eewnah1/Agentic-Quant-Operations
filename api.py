@@ -124,6 +124,7 @@ VOICE_METRICS: dict[str, Any] = {
     "prompts": 0,
     "interruptions": 0,
     "sms_sent": 0,
+    "llm_polished": 0,
     "errors": 0,
     "started_at": int(time.time()),
 }
@@ -247,9 +248,22 @@ async def twilio_gather(request: Request) -> Response:
     if not prompt:
         return _gather_response("I did not catch that. Please repeat the ticker, portfolio, or stress-test request.", _public_base(request))
     VOICE_METRICS["prompts"] += 1
+    started = time.time()
     result = await asyncio.to_thread(answer_prompt, prompt, state)
     state["last_kind"] = str(result.get("kind") or "unknown")
     answer = str(result.get("text") or "I could not analyze that request.")
+    llm_budget = 4.2 - (time.time() - started)
+    if result.get("llm_eligible") and llm_budget > 0.7 and os.getenv("VOICE_LLM_POLISH", "0") == "1":
+        try:
+            polished = await asyncio.wait_for(
+                asyncio.to_thread(enhance_answer_with_llm, str(result.get("kind")), prompt, answer, result.get("analysis") or result.get("summary")),
+                timeout=min(2.2, llm_budget),
+            )
+            if polished and polished != answer:
+                answer = polished
+                VOICE_METRICS["llm_polished"] += 1
+        except Exception:
+            pass
     if result.get("sms"):
         caller = state.get("caller") or state.get("from")
         sms_body = str(result["sms"])
