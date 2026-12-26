@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from aqo_core.agents import run_research_network
+from aqo_core.agents import run_nebius_copilot, run_research_network
 from aqo_core.llm import complete, llm_status
 from aqo_core.voice import answer_prompt, enhance_answer_with_llm
 from aqo_core.zyrelyx import get_run, list_runs, run_autonomous_mesh
@@ -28,6 +28,13 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 class AnalyzeRequest(BaseModel):
     symbols: list[str] = Field(default_factory=lambda: ["SPY", "QQQ", "AAPL"])
     days: int = 180
+
+
+class NebiusCopilotRequest(BaseModel):
+    symbols: list[str] = Field(default_factory=lambda: ["SPY", "QQQ", "NVDA"])
+    weights: dict[str, float] | None = None
+    days: int = 180
+    market_shock: float = -0.05
 
 
 class ZyrelyxRunRequest(BaseModel):
@@ -48,6 +55,16 @@ def analyze(req: AnalyzeRequest) -> dict[str, Any]:
 @app.get("/api/analyze")
 def analyze_get(symbols: str = "SPY,QQQ,AAPL", days: int = 180) -> dict[str, Any]:
     return run_research_network([s.strip() for s in symbols.split(",")], min(max(days, 60), 500))
+
+
+@app.post("/api/nebius/copilot")
+def nebius_copilot(req: NebiusCopilotRequest) -> dict[str, Any]:
+    return run_nebius_copilot(req.symbols, req.weights, min(max(req.days, 60), 500), req.market_shock)
+
+
+@app.get("/api/nebius/copilot")
+def nebius_copilot_get(symbols: str = "SPY,QQQ,NVDA", days: int = 180, market_shock: float = -0.05) -> dict[str, Any]:
+    return run_nebius_copilot([s.strip() for s in symbols.split(",")], None, min(max(days, 60), 500), market_shock)
 
 
 @app.post("/api/zyrelyx/run")

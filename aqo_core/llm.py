@@ -49,6 +49,36 @@ def llm_status() -> dict[str, Any]:
     }
 
 
+def complete_named_provider(provider_name: str, system: str, user: str, max_tokens: int = 900, timeout: int = 45) -> LLMResult:
+    """Call one configured OpenAI-compatible provider directly, with no cross-provider fallback."""
+    provider = next((p for p in PROVIDERS if p["name"] == provider_name), None)
+    if provider is None:
+        return LLMResult(None, provider_name, error="provider-not-defined")
+    key = os.getenv(provider["key_env"])
+    if not key:
+        return LLMResult(None, provider_name, error=f"{provider['key_env']}-not-configured")
+    model = os.getenv(provider["model_env"], provider["model"])
+    try:
+        from openai import OpenAI
+
+        client = OpenAI(
+            base_url=os.getenv(provider["base_env"], provider["base"]),
+            api_key=key,
+            timeout=timeout,
+            max_retries=0,
+        )
+        response = client.chat.completions.create(
+            model=model,
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            temperature=0.22,
+            max_tokens=max_tokens,
+        )
+        text = response.choices[0].message.content if response.choices else ""
+        return LLMResult(text=text, provider=provider_name, model=model)
+    except Exception as exc:
+        return LLMResult(None, provider_name, model=model, error=str(exc)[:240])
+
+
 def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None = None, timeout: int = 45, use_free_fallback: bool = True) -> LLMResult:
     """Call the first configured OpenAI-compatible provider. Never raises for missing config."""
     providers = sorted(PROVIDERS, key=lambda p: 0 if prefer and p["name"] == prefer else 1)

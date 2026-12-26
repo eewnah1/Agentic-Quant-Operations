@@ -15,7 +15,7 @@ A unified, low-cost agentic quantitative-operations platform differentiated into
 │ └─ OpenAI-compatible inference abstraction                 │
 ├────────────────────────────────────────────────────────────┤
 │ apps/zyrelyx      Zyrelyx autonomous operations mesh       │
-│ apps/nebius       Research copilot dashboard               │
+│ apps/nebius       Evidence-first Nebius portfolio copilot   │
 │ apps/twilio       QuantOps Riskline voice risk copilot       │
 │ apps/agentic-web  Browser-executable open agent network    │
 │ apps/cloud9       Original esports event mini-game         │
@@ -50,6 +50,8 @@ Open:
 - `/docs` — API schema
 - `/twilio/` — QuantOps Riskline architecture and simulation dashboard
 - `/twilio/twiml` — Twilio Conversation Relay entrypoint
+
+Static Nebius mirror: https://eewnah1.github.io/Agentic-Quant-Operations/apps/nebius/ — primary hosted copilot: https://agentic-quant-operations.onrender.com/nebius/. Architecture and direct Token Factory details are in `docs/nebius.md`.
 
 Static Zyrelyx mesh deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/zyrelyx/ — public technical walkthrough: https://youtu.be/DjzGBYlo7QQ. Architecture and test instructions are in `docs/zyrelyx.md`.
 

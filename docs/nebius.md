@@ -1,33 +1,94 @@
-# Nebius AI Builder — QuantOps Research Copilot
+# Nebius AI Builder — QuantOps Nebius Copilot
 
-QuantOps is an agentic quantitative research desk powered by the shared `aqo_core` package. It ingests market data, computes deterministic technical/risk/backtest evidence, synthesizes portfolio allocations, and uses Nebius Token Factory for committee-quality narrative generation when `NEBIUS_API_KEY` is configured.
+QuantOps Nebius Copilot is an evidence-first portfolio risk research desk. It converts a list of tickers, portfolio weights, and a market-shock assumption into auditable quantitative evidence and a concise investment-committee memo.
 
-## Nebius usage
+The project is intentionally not “chatbot first”: deterministic analytics produce the evidence, then Nebius Token Factory synthesizes and critiques the final memo when configured. This makes the AI output easier to inspect, reproduce, and challenge.
 
-The inference client uses Nebius Token Factory's OpenAI-compatible API:
+## Direct Nebius Token Factory usage
+
+The inference client calls Nebius Token Factory directly through its OpenAI-compatible API:
 
 - base URL: `https://api.tokenfactory.nebius.com/v1/`
 - environment variable: `NEBIUS_API_KEY`
 - default model: `moonshotai/Kimi-K2.5` (override with `NEBIUS_MODEL`)
+- no third-party router, broker, or gateway is used
 
-The project remains fully demonstrable without a key because all quantitative analytics and a deterministic report fallback run locally. This keeps inference cost low while making the Nebius-enabled upgrade explicit.
+`aqo_core.llm.complete_named_provider("nebius-token-factory", ...)` is a strict provider path: if `NEBIUS_API_KEY` is absent, it does not silently route through another inference provider. The UI then labels the result as deterministic fallback.
+
+When configured, the ReportWriter performs two direct Nebius calls:
+
+1. draft the committee memo from structured quantitative evidence
+2. critique the draft for unsupported claims and missing risk caveats, then produce the final memo
 
 ## Agent network
 
-1. MarketAnalyst — technical/regime evidence
-2. Backtester — momentum validation and benchmark comparison
-3. RiskManager — volatility, drawdown, concentration and guardrails
-4. PortfolioStrategist — allocation synthesis
-5. ReportWriter — Nebius-hosted committee memo
+1. **DataSteward** — records source, cache behavior, and observations per symbol
+2. **MarketAnalyst** — computes trend, RSI, volatility, Sharpe, drawdown, and verdict evidence
+3. **Backtester** — compares multiple momentum windows with turnover/cost sensitivity
+4. **PortfolioRiskEngine** — computes weighted volatility, VaR, drawdown, covariance contributions, and diversification benefit
+5. **StressTester** — estimates a transparent beta-weighted market shock by position
+6. **AllocationOptimizer** — creates risk-capped, evidence-ranked target weights with explicit cash residual
+7. **ReportWriter** — uses direct Nebius Token Factory inference for memo synthesis and committee review
 
-## Run
+Every step is exposed in the dashboard’s execution trace as JSON so judges can inspect exactly what the system used.
+
+## Live and local usage
+
+Hosted backend dashboard:
+
+```text
+https://agentic-quant-operations.onrender.com/nebius/
+```
+
+Static mirror (uses the hosted API through CORS):
+
+```text
+https://eewnah1.github.io/Agentic-Quant-Operations/apps/nebius/
+```
+
+Run locally:
 
 ```bash
 pip install -r requirements.txt
 uvicorn api:app --host 0.0.0.0 --port 8000
-# open /nebius/
+# open http://localhost:8000/nebius/
 ```
 
-## Submission notes
+Optional direct Nebius inference:
 
-Public source, Apache-2.0 license, reproducible local instructions, live dashboard path, and a three-minute demo script are included in this monorepo.
+```bash
+export NEBIUS_API_KEY="..."
+# optional override
+export NEBIUS_MODEL="moonshotai/Kimi-K2.5"
+uvicorn api:app --host 0.0.0.0 --port 8000
+```
+
+API example:
+
+```bash
+curl -X POST http://localhost:8000/api/nebius/copilot \
+  -H 'Content-Type: application/json' \
+  -d '{"symbols":["SPY","QQQ","NVDA"],"weights":{"SPY":40,"QQQ":30,"NVDA":20,"CASH":10},"market_shock":-0.05,"days":180}'
+```
+
+## Demo script used for the video
+
+1. Open the live dashboard and run the default SPY/QQQ/NVDA portfolio.
+2. Show the headline risk score, stress impact, volatility, and inference status.
+3. Inspect `PortfolioRiskEngine` to show weighted volatility, VaR, drawdown, and covariance contributions.
+4. Inspect `StressTester` to show beta-weighted losses by position.
+5. Compare backtest windows and transaction-cost sensitivity.
+6. Read the committee memo and show that it is grounded in visible quantitative evidence.
+7. Change the shock from −5% to −10% and rerun to show interactive what-if analysis.
+
+## Reliability and cost controls
+
+- deterministic fallback data keeps the demo usable even when market data or inference is unavailable
+- provider strictness prevents accidental substitution of a non-Nebius router
+- local analytics do the numerical work; hosted LLM inference is limited to synthesis/critique
+- one shared FastAPI service hosts multiple hackathon surfaces, avoiding duplicate infrastructure
+- GitHub Actions runs the unit test suite on every push
+
+## Disclaimer
+
+Educational/research software only; not financial advice. Stress tests are transparent approximations, not forecasts.
