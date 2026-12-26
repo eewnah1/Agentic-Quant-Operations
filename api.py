@@ -232,7 +232,7 @@ async def _process_voice_prompt(websocket: WebSocket, state: dict[str, Any], pro
         try:
             polished = await asyncio.wait_for(
                 asyncio.to_thread(enhance_answer_with_llm, str(result.get("kind")), prompt, answer, result.get("analysis") or result.get("summary")),
-                timeout=8,
+                timeout=3,
             )
             if polished:
                 answer = polished
