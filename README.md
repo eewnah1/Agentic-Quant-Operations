@@ -1,6 +1,6 @@
 # Agentic Quant Operations
 
-A unified, low-cost agentic quantitative-operations platform differentiated into five hackathon submissions. The design intentionally reuses one deterministic quantitative core while exposing each sponsor-required surface independently.
+A unified, low-cost agentic quantitative-operations platform differentiated into six hackathon submissions. The design intentionally reuses one deterministic quantitative core while exposing each sponsor-required surface independently.
 
 ## Architecture
 
@@ -14,8 +14,7 @@ A unified, low-cost agentic quantitative-operations platform differentiated into
 │ ├─ auditable multi-agent orchestration                     │
 │ └─ OpenAI-compatible inference abstraction                 │
 ├────────────────────────────────────────────────────────────┤
-│ apps/zyrelyx      Zyrelyx autonomous operations mesh      │
-  - Zyrelyx technical walkthrough: https://youtu.be/DjzGBYlo7QQ
+│ apps/zyrelyx      Zyrelyx autonomous operations mesh       │
 │ apps/nebius       Research copilot dashboard               │
 │ apps/twilio       QuantOps Riskline voice risk copilot       │
 │ apps/agentic-web  Browser-executable open agent network    │
@@ -26,7 +25,7 @@ A unified, low-cost agentic quantitative-operations platform differentiated into
 
 Cost controls:
 
-- one public monorepo and one shared backend instead of five separate platforms
+- one public monorepo and one shared backend instead of six separate platforms
 - deterministic local analytics as the default path
 - sponsor/free-credit LLM inference only where the rules require or reward it
 - GitHub Actions for repeatable CI instead of repeated manual validation
@@ -52,6 +51,8 @@ Open:
 - `/twilio/` — QuantOps Riskline architecture and simulation dashboard
 - `/twilio/twiml` — Twilio Conversation Relay entrypoint
 
+Static Zyrelyx mesh deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/zyrelyx/ — public technical walkthrough: https://youtu.be/DjzGBYlo7QQ. Architecture and test instructions are in `docs/zyrelyx.md`.
+
 Static Open Agentic Web deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/agentic-web/ — official Stage 1 conformance result: PASS, with evidence in `docs/agentic-web-stage1-report.txt`. Its browser quantitative engine uses `apps/agentic-web/market-snapshot.json`, a public market-data snapshot refreshed by GitHub Actions, so no market-data server or paid data key is required.
 
 Static Cloud9 mini-game deployment: https://eewnah1.github.io/Agentic-Quant-Operations/apps/cloud9/ — original dependency-free browser game with booth attract mode at `?booth=1`. Demo video: https://youtu.be/xq3aEp46iMk. Devpost submission: https://devpost.com/software/clutch-control.
@@ -63,6 +64,7 @@ The shared core checks these providers in order. None are required for determini
 1. `NEBIUS_API_KEY` with `https://api.tokenfactory.nebius.com/v1/`
 2. Transwarp TokenHub through `OPENAI_API_KEY`
 3. Omniakey through `openAI2_API_KEY`
+4. Free anonymous community inference as a rate-limited demonstration fallback for the Zyrelyx mesh
 
 Set `NEBIUS_MODEL`, `TRANSWARP_MODEL`, or `OMNIAKEY_MODEL` to override model defaults. Never expose keys in browser JavaScript.
 
@@ -71,6 +73,7 @@ Set `NEBIUS_MODEL`, `TRANSWARP_MODEL`, or `OMNIAKEY_MODEL` to override model def
 - [Codegeist: QuantRelease](apps/codegeist/README.md)
 - [Nebius: QuantOps research copilot](docs/nebius.md)
 - [Twilio: QuantOps Riskline voice copilot](docs/twilio.md)
+- [Zyrelyx: QuantOps autonomous operations mesh](docs/zyrelyx.md)
 - [Cloud9: Clutch Control mini-game](docs/cloud9.md)
 - [AI-powered JetBrains workflow showcase](AI_SHOWCASE.md)
 - [Open Agentic Web: portable quant network](docs/agentic-web.md)
