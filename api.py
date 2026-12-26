@@ -141,11 +141,15 @@ def _public_base(request: Request | None = None) -> str:
     return str(request.base_url).rstrip("/") if request else ""
 
 
-def _gather_response(prompt: str, base: str) -> Response:
+def _gather_response(prompt: str, base: str, start_recording: bool = False) -> Response:
     action = html.escape(base + "/twilio/gather" if base else "/twilio/gather", quote=True)
+    recording_xml = ""
+    if start_recording and base.startswith("https://"):
+        callback = html.escape(base + "/twilio/recording-status", quote=True)
+        recording_xml = f'<Start><Recording recordingStatusCallback="{callback}" recordingStatusCallbackEvent="completed" /></Start>'
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        f'<Response><Gather input="speech dtmf" action="{action}" method="POST" language="en-US" '
+        f'<Response>{recording_xml}<Gather input="speech dtmf" action="{action}" method="POST" language="en-US" '
         'timeout="6" speechTimeout="auto" enhanced="true">'
         f'<Say voice="alice">{html.escape(prompt)}</Say></Gather>'
         '<Say voice="alice">I did not hear a response. Ending the Riskline demo now.</Say><Hangup/>'
@@ -169,7 +173,7 @@ def twiml(request: Request) -> Response:
         "QuantOps Riskline online. This demo may be recorded. Give me a ticker, portfolio percentages, or a market shock stress test. Press 1 to repeat the last answer or 9 to finish."
     )
     if os.getenv("TWILIO_VOICE_MODE", "gather") != "conversation-relay":
-        return _gather_response(greeting, base)
+        return _gather_response(greeting, base, start_recording=True)
     if base.startswith("https://"):
         ws = "wss://" + base[len("https://") :] + "/twilio/ws"
         action = base + "/twilio/session-end"
