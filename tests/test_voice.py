@@ -44,3 +44,10 @@ def test_twiml_and_simulation_endpoints():
     body = response.json()
     assert body["kind"] == "ticker"
     assert "not financial advice" in body["text"]
+
+
+def test_outbound_trigger_requires_token():
+    client = TestClient(app)
+    response = client.post("/twilio/outbound-call", data={"token": "wrong", "to": "+6512345678"})
+    assert response.status_code == 200
+    assert response.json()["error"] == "invalid-trigger-token"

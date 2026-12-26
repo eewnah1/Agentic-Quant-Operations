@@ -236,6 +236,33 @@ def send_twilio_sms(to: str, body: str) -> tuple[bool, str]:
         return False, str(exc)[:120]
 
 
+def create_twilio_outbound_call(to_number: str, base_url: str) -> tuple[bool, str]:
+    sid = os.getenv("TWILIO_ACCOUNT_SID")
+    token = os.getenv("TWILIO_AUTH_TOKEN")
+    from_number = os.getenv("TWILIO_FROM_NUMBER")
+    if not sid or not token or not from_number:
+        return False, "twilio-not-configured"
+    try:
+        import httpx
+
+        response = httpx.post(
+            f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Calls.json",
+            auth=(sid, token),
+            data={
+                "To": to_number,
+                "From": from_number,
+                "Url": base_url.rstrip("/") + "/twilio/twiml",
+                "Method": "POST",
+            },
+            timeout=12,
+        )
+        if 200 <= response.status_code < 300:
+            return True, str(response.json().get("sid", "created"))
+        return False, f"twilio-status-{response.status_code}"
+    except Exception as exc:
+        return False, str(exc)[:120]
+
+
 def _redact_phone(value: str | None) -> str:
     if not value:
         return ""
@@ -380,6 +407,23 @@ def twilio_simulate(req: VoiceSimulationRequest) -> dict[str, Any]:
         "portfolio": state.get("portfolio"),
         "note": "Text simulation of the same deterministic voice-agent logic; SMS and telephony side effects are disabled here.",
     }
+
+
+@app.post("/twilio/outbound-call")
+async def twilio_outbound_call(request: Request) -> dict[str, Any]:
+    form = await request.form()
+    expected_token = os.getenv("TWILIO_OUTBOUND_TOKEN", "")
+    provided_token = str(form.get("token") or "")
+    if not expected_token or not secrets.compare_digest(provided_token, expected_token):
+        return {"ok": False, "error": "invalid-trigger-token"}
+    to_number = str(form.get("to") or "").strip()
+    if not re.fullmatch(r"\+\d{8,15}", to_number):
+        return {"ok": False, "error": "use-e164-phone-number"}
+    base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/") or str(request.base_url).rstrip("/")
+    sent, detail = await asyncio.to_thread(create_twilio_outbound_call, to_number, base)
+    if sent:
+        VOICE_METRICS["outbound_calls"] = int(VOICE_METRICS.get("outbound_calls", 0)) + 1
+    return {"ok": sent, "detail": detail}
 
 
 @app.get("/twilio/report/{report_id}", response_class=HTMLResponse)
