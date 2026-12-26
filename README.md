@@ -14,8 +14,8 @@ A unified, low-cost agentic quantitative-operations platform differentiated into
 │ ├─ auditable multi-agent orchestration                     │
 │ └─ OpenAI-compatible inference abstraction                 │
 ├────────────────────────────────────────────────────────────┤
-│ apps/zyrelyx       Zyrelyx autonomous operations mesh
-apps/nebius       Research copilot dashboard               │
+│ apps/zyrelyx      Zyrelyx autonomous operations mesh      │
+│ apps/nebius       Research copilot dashboard               │
 │ apps/twilio       QuantOps Riskline voice risk copilot       │
 │ apps/agentic-web  Browser-executable open agent network    │
 │ apps/cloud9       Original esports event mini-game         │
@@ -43,6 +43,7 @@ Live unified backend: https://agentic-quant-operations.onrender.com
 
 Open:
 
+- `/zyrelyx/` — autonomous operations mesh
 - `/nebius/` — quantitative research copilot
 - `/agentic/` — open agentic web site through the unified backend
 - `/cloud9/` — browser mini-game through the unified backend
