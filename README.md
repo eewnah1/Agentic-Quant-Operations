@@ -14,7 +14,8 @@ A unified, low-cost agentic quantitative-operations platform differentiated into
 │ ├─ auditable multi-agent orchestration                     │
 │ └─ OpenAI-compatible inference abstraction                 │
 ├────────────────────────────────────────────────────────────┤
-│ apps/nebius       Research copilot dashboard               │
+│ apps/zyrelyx       Zyrelyx autonomous operations mesh
+apps/nebius       Research copilot dashboard               │
 │ apps/twilio       QuantOps Riskline voice risk copilot       │
 │ apps/agentic-web  Browser-executable open agent network    │
 │ apps/cloud9       Original esports event mini-game         │

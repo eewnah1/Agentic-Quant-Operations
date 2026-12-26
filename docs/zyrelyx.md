@@ -1,0 +1,69 @@
+# QuantOps Autonomous Operations Mesh — Zyrelyx architecture
+
+QuantOps Autonomous Operations Mesh is a production-style multi-agent system for quantitative operations. A user supplies a high-level objective; the mesh decomposes it into bounded tasks, executes specialist agents against quantitative tools, critiques the evidence, and emits a guarded operations memo with an inspectable execution trace.
+
+Live entry point: `/zyrelyx/`  
+Run API: `POST /api/zyrelyx/run`  
+Memory API: `GET /api/zyrelyx/runs` and `GET /api/zyrelyx/runs/{run_id}`
+
+## Why this is agentic rather than a prompt wrapper
+
+The system uses a structured orchestration loop:
+
+```text
+objective
+  → Planner
+  → DataConnector
+  → MarketAnalyst ─┐
+  → Backtester     ├ specialist tool workers
+  → RiskOfficer   ─┘
+  → ReliabilityCritic
+  → ReportWriter
+  → versioned run memory + operations memo
+```
+
+Each agent emits structured JSON, a confidence estimate, duration, status, and error/fallback metadata. The orchestrator does not expose raw model output as the product; model synthesis is one component in a verifiable workflow.
+
+## Agents
+
+1. **Planner** — extracts explicit portfolio weights and known tickers, creates a bounded task graph, and applies operating guardrails.
+2. **DataConnector** — routes market-data tools in a fallback chain: GitHub-refreshed snapshot → yfinance → deterministic synthetic market data. It reports row counts, freshness, and fallback counts.
+3. **MarketAnalyst** — calculates close, moving averages, returns, RSI, volatility, Sharpe ratio, drawdown, trend score, verdicts, and evidence.
+4. **Backtester** — validates simple momentum behavior deterministically before any narrative is generated.
+5. **RiskOfficer** — aligns weighted portfolio returns and calculates volatility, Sharpe, drawdown, historical VaR, covariance risk contributions, diversification benefit, and beta-weighted five-percent market-shock impact.
+6. **ReliabilityCritic** — inspects fallback use, risk threshold breaches, severe stress impact, and missing evidence. It produces warnings, reliability score, stance, and prioritized actions.
+7. **ReportWriter** — synthesizes the committee-style operations memo through an OpenAI-compatible LLM provider when configured, with a deterministic memo fallback preserving availability.
+
+## Fault tolerance and latency controls
+
+- Worker exceptions are contained at the agent-boundary and marked `degraded` instead of crashing the mesh.
+- Market data uses cached repository snapshots first, keeping common runs fast and predictable.
+- External LLM inference is optional and time-bounded; if unavailable, the mesh uses deterministic evidence-grounded synthesis.
+- Quantitative outputs are reproducible and inspectable, so judges can verify the underlying workflow instead of trusting prose.
+- Runs are stored in an ephemeral registry and the browser stores the latest trace locally for reload inspection.
+
+## API example
+
+```bash
+curl -X POST https://agentic-quant-operations.onrender.com/api/zyrelyx/run \
+  -H 'content-type: application/json' \
+  -d '{"objective":"Analyze SPY QQQ NVDA for a risk-controlled allocation","days":180}'
+```
+
+Important response fields:
+
+- `run_id`, `created_at`, `duration_ms`
+- `orchestration.pattern`, `state`, `memory`, `fault_tolerance`
+- `agents[]` with role, status, duration, confidence, structured output
+- `final.memo`, `stance`, `actions`, `warnings`, `reliability_score`
+
+## Production scaling path
+
+The current hackathon build intentionally runs on a low-cost shared FastAPI service. The production scaling path is:
+
+- persist run state and audit traces in Transwarp Cognitive Database/object storage;
+- execute larger quantitative validation and model inference on Transwarp compute;
+- schedule recurring mesh runs through GitHub Actions or enterprise workflow infrastructure;
+- add authenticated organization workspaces, notification channels, and approval gates before any real-money action.
+
+This path preserves the same agent contracts while replacing ephemeral hackathon memory with durable enterprise state.

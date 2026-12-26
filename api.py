@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from aqo_core.agents import run_research_network
 from aqo_core.llm import complete, llm_status
 from aqo_core.voice import answer_prompt, enhance_answer_with_llm
+from aqo_core.zyrelyx import get_run, list_runs, run_autonomous_mesh
 
 ROOT = Path(__file__).parent
 app = FastAPI(title="Agentic Quant Operations", version="0.1.0")
@@ -25,6 +26,11 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 class AnalyzeRequest(BaseModel):
     symbols: list[str] = Field(default_factory=lambda: ["SPY", "QQQ", "AAPL"])
+    days: int = 180
+
+
+class ZyrelyxRunRequest(BaseModel):
+    objective: str = "Analyze SPY, QQQ and NVDA for a risk-controlled allocation."
     days: int = 180
 
 
@@ -43,6 +49,24 @@ def analyze_get(symbols: str = "SPY,QQQ,AAPL", days: int = 180) -> dict[str, Any
     return run_research_network([s.strip() for s in symbols.split(",")], min(max(days, 60), 500))
 
 
+@app.post("/api/zyrelyx/run")
+def zyrelyx_run(req: ZyrelyxRunRequest) -> dict[str, Any]:
+    return run_autonomous_mesh(req.objective, min(max(req.days, 60), 500))
+
+
+@app.get("/api/zyrelyx/runs")
+def zyrelyx_runs() -> list[dict[str, Any]]:
+    return list_runs()
+
+
+@app.get("/api/zyrelyx/runs/{run_id}")
+def zyrelyx_run_detail(run_id: str) -> dict[str, Any]:
+    row = get_run(run_id)
+    if not row:
+        return {"error": "run-not-found"}
+    return row
+
+
 def _static_page(path: str) -> FileResponse:
     return FileResponse(ROOT / path)
 
@@ -52,7 +76,7 @@ def home() -> HTMLResponse:
     return HTMLResponse(
         """
         <html><head><title>Agentic Quant Operations</title><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{font-family:Inter,system-ui;background:#07111f;color:white;margin:0;display:grid;place-items:center;min-height:100vh}a{color:#69d2ff}.card{max-width:760px;padding:42px;border:1px solid #24405e;border-radius:24px;background:#0c1b2d;box-shadow:0 20px 80px #0008}</style></head>
-        <body><main class='card'><h1>Agentic Quant Operations</h1><p>One shared quantitative-agent core powering five hackathon experiences.</p><ul><li><a href='/nebius/'>Nebius research copilot</a></li><li><a href='/agentic/'>Open agentic web network</a></li><li><a href='/cloud9/'>Cloud9 Clutch Control mini-game</a></li><li><a href='/docs'>API documentation</a></li></ul></main></body></html>
+        <body><main class='card'><h1>Agentic Quant Operations</h1><p>One shared quantitative-agent core powering five hackathon experiences.</p><ul><li><a href='/nebius/'>Nebius research copilot</a></li><li><a href='/agentic/'>Open agentic web network</a></li><li><a href='/cloud9/'>Cloud9 Clutch Control mini-game</a></li><li><a href='/zyrelyx/'>Zyrelyx autonomous operations mesh</a></li><li><a href='/docs'>API documentation</a></li></ul></main></body></html>
         """
     )
 
@@ -70,6 +94,11 @@ def agentic() -> FileResponse:
 @app.get("/cloud9/")
 def cloud9() -> FileResponse:
     return _static_page("apps/cloud9/index.html")
+
+
+@app.get("/zyrelyx/")
+def zyrelyx() -> FileResponse:
+    return _static_page("apps/zyrelyx/index.html")
 
 
 @app.get("/agent-network.json")

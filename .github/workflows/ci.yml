@@ -13,7 +13,7 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt pytest
       - run: python -m compileall -q aqo_core api.py
-      - run: PYTHONPATH=. pytest -q tests/test_core.py tests/test_voice.py
+      - run: PYTHONPATH=. pytest -q tests/test_core.py tests/test_voice.py tests/test_zyrelyx.py
   codegeist-forge:
     runs-on: ubuntu-latest
     defaults:

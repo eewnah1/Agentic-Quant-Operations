@@ -1,0 +1,38 @@
+from fastapi.testclient import TestClient
+
+from api import app
+
+
+def test_zyrelyx_mesh_end_to_end():
+    client = TestClient(app)
+    response = client.post("/api/zyrelyx/run", json={"objective": "Analyze SPY QQQ NVDA with risk controls", "days": 90})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["run_id"]
+    assert [a["agent"] for a in data["agents"]] == [
+        "Planner",
+        "DataConnector",
+        "MarketAnalyst",
+        "Backtester",
+        "RiskOfficer",
+        "ReliabilityCritic",
+        "ReportWriter",
+    ]
+    assert all(a["status"] in {"completed", "degraded"} for a in data["agents"])
+    assert data["final"]["memo"]
+    assert data["final"]["actions"]
+
+    listed = client.get("/api/zyrelyx/runs")
+    assert listed.status_code == 200
+    assert listed.json()[0]["run_id"] == data["run_id"]
+
+    detail = client.get(f"/api/zyrelyx/runs/{data['run_id']}")
+    assert detail.status_code == 200
+    assert detail.json()["run_id"] == data["run_id"]
+
+
+def test_zyrelyx_dashboard_served():
+    client = TestClient(app)
+    response = client.get("/zyrelyx/")
+    assert response.status_code == 200
+    assert "Autonomous Operations Mesh" in response.text
