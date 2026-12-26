@@ -19,7 +19,7 @@ def test_analytics_are_deterministic():
 
 
 def test_nebius_copilot_v2_shape():
-    result = run_nebius_copilot(["SPY", "QQQ"], {"SPY": 40, "QQQ": 30, "CASH": 30}, days=90, market_shock=-0.05)
+    result = run_nebius_copilot(["SPY", "QQQ"], {"SPY": 40, "QQQ": 30, "CASH": 30}, days=90, market_shock=-0.05, include_catalysts=False)
     assert result["network"] == "nebius-quant-copilot/v2"
     assert len(result["steps"]) == 9
     assert result["steps"][0]["agent"] == "DataSteward"
