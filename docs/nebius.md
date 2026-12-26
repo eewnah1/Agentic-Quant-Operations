@@ -56,10 +56,12 @@ uvicorn api:app --host 0.0.0.0 --port 8000
 # open http://localhost:8000/nebius/
 ```
 
-Optional Tavily catalyst retrieval:
+Optional catalyst retrieval (Tavily preferred; MarketAux fallback):
 
 ```bash
 export TAVILY_API_KEY="..."
+# or
+export MARKETAUX_API_KEY="..."
 ```
 
 Optional direct Nebius inference:
@@ -96,7 +98,7 @@ curl -X POST http://localhost:8000/api/nebius/copilot \
 - local analytics do the numerical work; hosted LLM inference is limited to synthesis/critique
 - one shared FastAPI service hosts multiple hackathon surfaces, avoiding duplicate infrastructure
 - GitHub Actions runs the unit test suite on every push
-- Tavily is optional and server-side only; when configured it adds current public catalyst context and makes the project eligible for the Best Use of Tavily sponsor prize
+- Tavily is optional and server-side only; when configured it adds current public catalyst context and makes the project eligible for the Best Use of Tavily sponsor prize. MarketAux is a finance-news fallback so catalyst evidence remains available even before partner credits are claimed
 
 ## Disclaimer
 

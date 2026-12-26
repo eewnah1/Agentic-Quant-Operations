@@ -188,6 +188,7 @@ def run_nebius_copilot(
     weights: dict[str, float] | None = None,
     days: int = 180,
     market_shock: float = -0.05,
+    include_catalysts: bool = True,
 ) -> dict[str, Any]:
     """Run the differentiated Nebius research copilot.
 
@@ -204,7 +205,7 @@ def run_nebius_copilot(
     observations = {symbol: int(len(frame)) for symbol, frame in frames.items()}
     steps.append(AgentStep("DataSteward", "source validation, caching and reproducibility", {"sources": sources, "observations": observations, "symbols": symbols}, 0.95))
 
-    catalysts = tavily_catalysts(symbols)
+    catalysts = tavily_catalysts(symbols) if include_catalysts else {"configured": False, "provider": "disabled-for-test", "items": []}
     steps.append(AgentStep("CatalystResearcher", "current public news and event context through Tavily when configured", catalysts, 0.78 if catalysts.get("items") else 0.58))
 
     portfolio = portfolio_snapshot(frames)
@@ -310,7 +311,7 @@ def run_nebius_copilot(
             "direct_token_factory": bool(writer_output["direct_nebius"]),
             "configured": bool(os.getenv("NEBIUS_API_KEY")),
         },
-        "partner_integrations": {"tavily": {"configured": bool(catalysts.get("configured")), "role": "current catalyst retrieval"}},
+        "partner_integrations": {"tavily": {"configured": catalysts.get("provider") == "tavily", "role": "current catalyst retrieval"}, "marketaux": {"configured": catalysts.get("provider") == "marketaux", "role": "finance-news fallback catalyst retrieval"}},
         "steps": [asdict(step) for step in steps],
         "summary": memo,
     }
