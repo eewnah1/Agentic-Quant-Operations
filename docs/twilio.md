@@ -9,7 +9,7 @@ A caller can:
 - receive weighted volatility, daily value at risk, drawdown, risk score, and concentration drivers;
 - ask what happens if equities fall by a chosen percentage;
 - receive a concrete mitigation sequence;
-- ask for the latest risk action summary by SMS;
+- ask for the latest risk action summary plus a detailed evidence report link by SMS;
 - interrupt the agent, press `1` to repeat the last answer, or press `9` to end.
 
 ## Why this is more than a standard support bot
@@ -24,7 +24,8 @@ The agent performs stateful quantitative work during the call. It keeps the call
 4. Conversation Relay handles speech-to-text, semantic turn detection, interruption, DTMF, and text-to-speech.
 5. FastAPI receives structured websocket messages, ignores partial prompts, processes final prompts, and streams interruptible text tokens back.
 6. If requested, the server sends the latest audit summary through the Twilio Messages API.
-7. `/twilio/session-end` receives the end-of-session callback.
+7. `<Start><Recording>` captures the call for demo/QA evidence and posts completion metadata to `/twilio/recording-status`.
+8. `/twilio/session-end` receives the end-of-session callback.
 
 ## Conversation Relay settings used
 

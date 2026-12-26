@@ -4,10 +4,11 @@ import asyncio
 import html
 import os
 import time
+import secrets
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -83,6 +84,8 @@ def agent_network_well_known() -> FileResponse:
 
 # Twilio Conversation Relay entrypoint. Set PUBLIC_BASE_URL to the deployed HTTPS origin.
 VOICE_SESSIONS: dict[str, dict[str, Any]] = {}
+VOICE_RECORDINGS: list[dict[str, Any]] = []
+VOICE_REPORTS: dict[str, dict[str, Any]] = {}
 VOICE_METRICS: dict[str, Any] = {
     "sessions": 0,
     "reconnects": 0,
@@ -104,8 +107,7 @@ def twiml() -> Response:
         ws = "wss://localhost:8000/twilio/ws"
         action = ""
     greeting = (
-        "QuantOps Riskline online. I can analyze a ticker, lock in your portfolio, run a market shock stress test, "
-        "and text you the mitigation summary. What position or portfolio should I triage first?"
+        "QuantOps Riskline online. This demo may be recorded. Give me a ticker, portfolio percentages, or a market shock stress test."
     )
     attrs = {
         "url": ws,
@@ -128,13 +130,31 @@ def twiml() -> Response:
     }
     attr_text = " ".join(f'{key}="{html.escape(str(value), quote=True)}"' for key, value in attrs.items())
     action_attr = f' action="{html.escape(action, quote=True)}" method="POST"' if action else ""
+    recording_xml = f'<Start><Recording recordingStatusCallback="{html.escape(base + "/twilio/recording-status", quote=True)}" recordingStatusCallbackEvent="completed" /></Start>' if base.startswith("https://") else ""
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        f'<Response><Connect{action_attr}><ConversationRelay {attr_text}>'
+        f'<Response>{recording_xml}<Connect{action_attr}><ConversationRelay {attr_text}>'
         '<Parameter name="surface" value="quantops-riskline" />'
         '</ConversationRelay></Connect></Response>'
     )
     return Response(content=xml, media_type="text/xml")
+
+
+@app.api_route("/twilio/recording-status", methods=["POST"])
+async def twilio_recording_status(request: Request) -> Response:
+    form = await request.form()
+    row = {
+        "recording_sid": str(form.get("RecordingSid") or ""),
+        "recording_url": str(form.get("RecordingUrl") or ""),
+        "call_sid": str(form.get("CallSid") or ""),
+        "status": str(form.get("RecordingStatus") or ""),
+        "duration": str(form.get("RecordingDuration") or ""),
+        "received_at": int(time.time()),
+    }
+    if row["recording_sid"]:
+        VOICE_RECORDINGS.append(row)
+        del VOICE_RECORDINGS[:-10]
+    return Response(status_code=204)
 
 
 @app.api_route("/twilio/session-end", methods=["GET", "POST"])
@@ -222,13 +242,32 @@ def _redact_phone(value: str | None) -> str:
     return "***" + value[-4:]
 
 
+def _create_voice_report(state: dict[str, Any], summary: str) -> str:
+    report_id = secrets.token_urlsafe(8)
+    VOICE_REPORTS[report_id] = {
+        "created_at": int(time.time()),
+        "summary": summary,
+        "portfolio": state.get("portfolio") or {},
+        "analysis": state.get("last_analysis") or {},
+    }
+    while len(VOICE_REPORTS) > 100:
+        VOICE_REPORTS.pop(next(iter(VOICE_REPORTS)))
+    return report_id
+
+
+def _json_pretty(value: Any) -> str:
+    import json as local_json
+
+    return html.escape(local_json.dumps(value, indent=2, default=str)[:12000])
+
+
 async def _process_voice_prompt(websocket: WebSocket, state: dict[str, Any], prompt: str) -> None:
     generation = int(state.get("generation", 0))
     result = await asyncio.to_thread(answer_prompt, prompt, state)
     if generation != int(state.get("generation", 0)):
         return
     answer = str(result.get("text") or "I could not analyze that request.")
-    if result.get("llm_eligible") and os.getenv("VOICE_LLM_POLISH", "1") != "0":
+    if result.get("llm_eligible") and os.getenv("VOICE_LLM_POLISH", "0") == "1":
         try:
             polished = await asyncio.wait_for(
                 asyncio.to_thread(enhance_answer_with_llm, str(result.get("kind")), prompt, answer, result.get("analysis") or result.get("summary")),
@@ -240,8 +279,14 @@ async def _process_voice_prompt(websocket: WebSocket, state: dict[str, Any], pro
             pass
     if result.get("sms"):
         caller = state.get("from")
+        sms_body = str(result["sms"])
+        base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+        if base.startswith("https://"):
+            report_id = _create_voice_report(state, sms_body)
+            state["last_report_id"] = report_id
+            sms_body += " Detailed report: " + base + "/twilio/report/" + report_id
         if caller:
-            sent, detail = await asyncio.to_thread(send_twilio_sms, caller, str(result["sms"]))
+            sent, detail = await asyncio.to_thread(send_twilio_sms, caller, sms_body)
             if sent:
                 VOICE_METRICS["sms_sent"] += 1
             else:
@@ -337,6 +382,17 @@ def twilio_simulate(req: VoiceSimulationRequest) -> dict[str, Any]:
     }
 
 
+@app.get("/twilio/report/{report_id}", response_class=HTMLResponse)
+def twilio_report(report_id: str) -> HTMLResponse:
+    report = VOICE_REPORTS.get(report_id)
+    if not report:
+        return HTMLResponse("<h1>Report expired</h1><p>Riskline demo reports are ephemeral. Start a new call to generate a fresh report.</p>", status_code=404)
+    created = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(report["created_at"]))
+    portfolio = html.escape(", ".join(f"{k}: {v}%" for k, v in (report.get("portfolio") or {}).items()) or "Ticker-only analysis")
+    body = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>QuantOps Riskline report</title><style>body{{font-family:Inter,system-ui;background:#07111f;color:#eef6ff;margin:0;padding:28px}}main{{max-width:900px;margin:auto}}.card{{background:#0c1b2d;border:1px solid #294a68;border-radius:18px;padding:22px;margin:16px 0}}pre{{white-space:pre-wrap;background:#06111f;border-radius:12px;padding:14px;color:#cfe6f9}}p,td{{color:#9db2c9}}h1,h2{{margin-top:0}}</style></head><body><main><h1>QuantOps Riskline report</h1><p>Generated {html.escape(created)} during a live Twilio voice session.</p><div class='card'><h2>Spoken audit summary</h2><p>{html.escape(report.get('summary',''))}</p></div><div class='card'><h2>Portfolio input</h2><p>{portfolio}</p></div><div class='card'><h2>Quantitative evidence</h2><pre>{_json_pretty(report.get('analysis'))}</pre></div><p>This report contains transparent scenario estimates and quantitative research evidence, not personalized financial advice or return guarantees.</p></main></body></html>"""
+    return HTMLResponse(body)
+
+
 @app.get("/twilio/ops")
 def twilio_ops() -> dict[str, Any]:
     sessions = []
@@ -349,7 +405,7 @@ def twilio_ops() -> dict[str, Any]:
                 "age_seconds": int(time.time() - float(state.get("created_at", time.time()))),
             }
         )
-    return {"metrics": VOICE_METRICS, "recent_sessions": sessions}
+    return {"metrics": VOICE_METRICS, "recent_sessions": sessions, "recordings": VOICE_RECORDINGS[-5:]}
 
 
 @app.get("/twilio/")
@@ -368,7 +424,6 @@ for name, directory in [("nebius-static", ROOT / "apps" / "nebius"), ("agentic-s
 # it emits a deterministic mock stream so the public network remains inspectable offline.
 import json
 import re
-from fastapi import Request
 from fastapi.responses import StreamingResponse
 
 
