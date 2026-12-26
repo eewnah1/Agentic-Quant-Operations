@@ -7,6 +7,7 @@ import time
 import secrets
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -128,6 +129,11 @@ VOICE_METRICS: dict[str, Any] = {
 }
 
 
+async def _form_data(request: Request) -> dict[str, str]:
+    raw = (await request.body()).decode("utf-8", "replace")
+    return {key: values[-1] for key, values in parse_qs(raw, keep_blank_values=True).items()}
+
+
 def _public_base(request: Request | None = None) -> str:
     base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
     if base:
@@ -203,7 +209,7 @@ def twiml(request: Request) -> Response:
 
 @app.api_route("/twilio/gather", methods=["POST"])
 async def twilio_gather(request: Request) -> Response:
-    form = await request.form()
+    form = await _form_data(request)
     call_sid = str(form.get("CallSid") or secrets.token_hex(8))
     state = VOICE_SESSIONS.setdefault(
         call_sid,
@@ -251,7 +257,7 @@ async def twilio_gather(request: Request) -> Response:
 
 @app.api_route("/twilio/recording-status", methods=["POST"])
 async def twilio_recording_status(request: Request) -> Response:
-    form = await request.form()
+    form = await _form_data(request)
     row = {
         "recording_sid": str(form.get("RecordingSid") or ""),
         "recording_url": str(form.get("RecordingUrl") or ""),
@@ -529,7 +535,7 @@ def twilio_simulate(req: VoiceSimulationRequest) -> dict[str, Any]:
 
 @app.post("/twilio/outbound-call")
 async def twilio_outbound_call(request: Request) -> dict[str, Any]:
-    form = await request.form()
+    form = await _form_data(request)
     expected_token = os.getenv("TWILIO_OUTBOUND_TOKEN", "")
     provided_token = str(form.get("token") or "")
     if not expected_token or not secrets.compare_digest(provided_token, expected_token):
