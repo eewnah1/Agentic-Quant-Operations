@@ -36,3 +36,12 @@ def test_zyrelyx_dashboard_served():
     response = client.get("/zyrelyx/")
     assert response.status_code == 200
     assert "Autonomous Operations Mesh" in response.text
+
+
+def test_zyrelyx_extracts_objective_shock():
+    client = TestClient(app)
+    response = client.post("/api/zyrelyx/run", json={"objective": "Analyze SPY and QQQ under an 8 percent market shock", "days": 80})
+    assert response.status_code == 200
+    data = response.json()
+    risk = next(a for a in data["agents"] if a["agent"] == "RiskOfficer")
+    assert risk["output"]["shock_assumption"] == -0.08

@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
 from .agents import _verdict
@@ -14,6 +15,13 @@ from .voice import COMMON_TICKERS, parse_portfolio
 RUN_REGISTRY: dict[str, dict[str, Any]] = {}
 
 _TICKER_RE = re.compile(r"\b(?:[A-Z]{1,5}|[A-Z]{1,4}-USD)\b")
+
+
+def _extract_market_shock(objective: str) -> float:
+    text = objective.lower()
+    match = re.search(r"(\d+(?:\.\d+)?)\s*(?:percent|%)\s+(?:market\s+)?shock", text) or re.search(r"shock\s+(?:of\s+)?(\d+(?:\.\d+)?)\s*(?:percent|%)?", text)
+    pct = float(match.group(1)) if match else 5.0
+    return -min(max(pct, 1.0), 30.0) / 100
 
 
 def _extract_symbols(objective: str) -> list[str]:
@@ -75,9 +83,9 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
                 "validate market-data freshness and fallback posture",
                 "compute market regime and momentum evidence",
                 "validate signal with deterministic backtests",
-                "estimate portfolio risk and market-shock impact",
+                f"estimate portfolio risk and {abs(_extract_market_shock(objective)):.0%} market-shock impact",
                 "criticize evidence reliability and produce guarded actions",
-            ],
+            ] + (["normalize spoken portfolio weights before risk aggregation"] if parsed_weights else ["derive a diversified baseline allocation because no explicit weights were supplied"]),
             "symbols": symbols,
             "spoken_or_explicit_weights": parsed_weights,
             "guardrails": {"single_name_cap": 0.2, "risk_score_reduce_threshold": 65, "max_symbols": 8},
@@ -110,24 +118,26 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
             out[symbol] = {**snapshot, "verdict": verdict, "evidence": evidence}
         return out
 
-    agents.append(_timed_agent("MarketAnalyst", "technical regime analysis", market_agent, 0.86))
-
-    agents.append(
-        _timed_agent(
-            "Backtester",
-            "deterministic momentum validation before narrative synthesis",
-            lambda: {symbol: momentum_backtest(frame) for symbol, frame in frames.items()},
-            0.79,
-        )
-    )
-
     portfolio = weighted_portfolio_snapshot(frames, weights)
-    stress = stress_test_portfolio(frames, weights, market_shock=-0.05)
+    market_shock = _extract_market_shock(objective)
+    stress = stress_test_portfolio(frames, weights, market_shock=market_shock)
+
+    def backtest_agent() -> dict[str, Any]:
+        return {symbol: momentum_backtest(frame) for symbol, frame in frames.items()}
 
     def risk_agent() -> dict[str, Any]:
-        return {"portfolio": portfolio, "five_percent_market_shock": stress, "effective_weights": weights}
+        return {"portfolio": portfolio, "market_shock": stress, "five_percent_market_shock": stress, "shock_assumption": market_shock, "effective_weights": weights}
 
-    agents.append(_timed_agent("RiskOfficer", "portfolio risk, concentration and stress governance", risk_agent, 0.92))
+    # Specialist workers are independent after DataConnector publishes validated frames;
+    # execute them concurrently, then merge results in the stable explainable order below.
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        specialist_futures = {
+            "MarketAnalyst": executor.submit(_timed_agent, "MarketAnalyst", "technical regime analysis", market_agent, 0.86),
+            "Backtester": executor.submit(_timed_agent, "Backtester", "deterministic momentum validation before narrative synthesis", backtest_agent, 0.79),
+            "RiskOfficer": executor.submit(_timed_agent, "RiskOfficer", "portfolio risk, concentration and stress governance", risk_agent, 0.92),
+        }
+        specialist_results = {name: future.result() for name, future in specialist_futures.items()}
+    agents.extend([specialist_results["MarketAnalyst"], specialist_results["Backtester"], specialist_results["RiskOfficer"]])
 
     def critic() -> dict[str, Any]:
         fallback_count = sum(1 for source in sources.values() if source == "deterministic-synthetic")
@@ -192,7 +202,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
         "duration_ms": duration_ms,
         "objective": objective,
         "orchestration": {
-            "pattern": "planner → tool connector → specialist workers → critic → report writer",
+            "pattern": "planner → tool connector → concurrent specialist workers → critic → report writer",
             "state": "single versioned run state passed through structured agent outputs",
             "memory": "ephemeral run registry for inspectable execution traces",
             "fault_tolerance": "agent boundary catches worker failure; market-data and LLM fallbacks preserve bounded operation",
