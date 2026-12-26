@@ -4,7 +4,8 @@ QuantOps Autonomous Operations Mesh is a production-style multi-agent system for
 
 Live entry point: `/zyrelyx/`  
 Run API: `POST /api/zyrelyx/run`  
-Memory API: `GET /api/zyrelyx/runs` and `GET /api/zyrelyx/runs/{run_id}`
+Memory API: `GET /api/zyrelyx/runs` and `GET /api/zyrelyx/runs/{run_id}`  
+Technical walkthrough: https://youtu.be/DjzGBYlo7QQ
 
 ## Why this is agentic rather than a prompt wrapper
 
