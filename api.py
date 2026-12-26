@@ -143,13 +143,13 @@ def _public_base(request: Request | None = None) -> str:
 
 def _gather_response(prompt: str, base: str) -> Response:
     action = html.escape(base + "/twilio/gather" if base else "/twilio/gather", quote=True)
-    retry = html.escape(base + "/twilio/twiml" if base else "/twilio/twiml", quote=True)
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<Response><Gather input="speech dtmf" action="{action}" method="POST" language="en-US" '
         'timeout="6" speechTimeout="auto" enhanced="true">'
         f'<Say voice="alice">{html.escape(prompt)}</Say></Gather>'
-        f'<Redirect method="POST">{retry}</Redirect></Response>'
+        '<Say voice="alice">I did not hear a response. Ending the Riskline demo now.</Say><Hangup/>'
+        '</Response>'
     )
     return Response(content=xml, media_type="text/xml")
 
