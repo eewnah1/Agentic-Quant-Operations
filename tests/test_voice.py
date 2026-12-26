@@ -51,3 +51,12 @@ def test_outbound_trigger_requires_token():
     response = client.post("/twilio/outbound-call", data={"token": "wrong", "to": "+6512345678"})
     assert response.status_code == 200
     assert response.json()["error"] == "invalid-trigger-token"
+
+
+def test_stress_parses_spoken_and_numeric_custom_shocks():
+    from aqo_core.voice import stress_answer
+    weights = {"SPY": 0.5, "QQQ": 0.3, "TLT": 0.2}
+    answer, _, result = stress_answer(weights, "what if the market drops eight percent")
+    assert "8.0%" in answer
+    answer, _, result = stress_answer(weights, "what if market drops 12 percent")
+    assert "12.0%" in answer

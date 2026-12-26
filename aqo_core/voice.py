@@ -221,11 +221,11 @@ def stress_answer(weights: dict[str, float], prompt: str) -> tuple[str, str, dic
     market_symbols = [s for s in weights if s != "CASH"]
     frames, _ = load_many(market_symbols, 180)
     magnitude = None
-    match = re.search(r"(?:down|drop|falls?|shock|crash|drawdown)\s+(?:by\s+)?(?:a\s+)?(\d+(?:\.\d+)?)", prompt.lower())
+    match = re.search(r"(?:down|drops?|falls?|shock|crash|drawdown)\s+(?:by\s+)?(?:a\s+)?(\d+(?:\.\d+)?)", prompt.lower())
     if match:
         magnitude = float(match.group(1)) / 100
     if magnitude is None:
-        word = re.search(r"(?:down|drop|falls?|shock|crash|drawdown)\s+(?:by\s+)?(one|two|three|four|five|six|seven|eight|nine|ten)", prompt.lower())
+        word = re.search(r"(?:down|drops?|falls?|shock|crash|drawdown)\s+(?:by\s+)?(one|two|three|four|five|six|seven|eight|nine|ten)", prompt.lower())
         if word:
             magnitude = (WORD_NUMBERS.get(word.group(1)) or 5) / 100
     shock = -abs(magnitude or 0.05)
