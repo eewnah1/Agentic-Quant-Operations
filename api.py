@@ -243,18 +243,27 @@ async def _send_voice(websocket: WebSocket, text: str) -> None:
         )
 
 
+def _twilio_rest_config() -> tuple[str, str, str] | None:
+    account_sid = os.getenv("TWILIO_ACCOUNT_SID")
+    api_key_sid = os.getenv("TWILIO_API_KEY_SID")
+    api_secret = os.getenv("TWILIO_API_KEY_SECRET") or os.getenv("TWILIO_AUTH_TOKEN")
+    if not account_sid or not api_secret:
+        return None
+    return account_sid, api_key_sid or account_sid, api_secret
+
+
 def send_twilio_sms(to: str, body: str) -> tuple[bool, str]:
-    sid = os.getenv("TWILIO_ACCOUNT_SID")
-    token = os.getenv("TWILIO_AUTH_TOKEN")
+    config = _twilio_rest_config()
     sender = os.getenv("TWILIO_FROM_NUMBER")
-    if not sid or not token or not sender:
+    if not config or not sender:
         return False, "Twilio messaging environment is not configured"
+    sid, auth_user, auth_secret = config
     try:
         import httpx
 
         response = httpx.post(
             f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
-            auth=(sid, token),
+            auth=(auth_user, auth_secret),
             data={"From": sender, "To": to, "Body": body[:1500]},
             timeout=10,
         )
@@ -266,17 +275,17 @@ def send_twilio_sms(to: str, body: str) -> tuple[bool, str]:
 
 
 def create_twilio_outbound_call(to_number: str, base_url: str) -> tuple[bool, str]:
-    sid = os.getenv("TWILIO_ACCOUNT_SID")
-    token = os.getenv("TWILIO_AUTH_TOKEN")
+    config = _twilio_rest_config()
     from_number = os.getenv("TWILIO_FROM_NUMBER")
-    if not sid or not token or not from_number:
+    if not config or not from_number:
         return False, "twilio-not-configured"
+    sid, auth_user, auth_secret = config
     try:
         import httpx
 
         response = httpx.post(
             f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Calls.json",
-            auth=(sid, token),
+            auth=(auth_user, auth_secret),
             data={
                 "To": to_number,
                 "From": from_number,

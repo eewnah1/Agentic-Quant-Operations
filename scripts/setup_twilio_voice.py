@@ -1,7 +1,7 @@
 """Configure a Twilio voice number for QuantOps Riskline without exposing credentials.
 
 Required environment variables:
-  TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN
+  TWILIO_ACCOUNT_SID plus either TWILIO_AUTH_TOKEN or TWILIO_API_KEY_SID/TWILIO_API_KEY_SECRET
 Optional:
   TWILIO_FROM_NUMBER (existing number to configure)
   PUBLIC_BASE_URL (defaults to production Render URL)
@@ -20,10 +20,11 @@ VOICE_URL = PUBLIC_BASE_URL + "/twilio/twiml"
 
 def request(method: str, path: str, **kwargs):
     sid = os.getenv("TWILIO_ACCOUNT_SID", "")
-    token = os.getenv("TWILIO_AUTH_TOKEN", "")
+    token = os.getenv("TWILIO_API_KEY_SECRET") or os.getenv("TWILIO_AUTH_TOKEN", "")
+    auth_user = os.getenv("TWILIO_API_KEY_SID") or sid
     if not sid or not token:
-        raise SystemExit("Set TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN in the environment")
-    response = httpx.request(method, BASE + f"/Accounts/{sid}" + path, auth=(sid, token), timeout=20, **kwargs)
+        raise SystemExit("Set TWILIO_ACCOUNT_SID and either TWILIO_AUTH_TOKEN or TWILIO_API_KEY_SID/TWILIO_API_KEY_SECRET")
+    response = httpx.request(method, BASE + f"/Accounts/{sid}" + path, auth=(auth_user, token), timeout=20, **kwargs)
     if response.status_code >= 400:
         raise SystemExit(f"Twilio API {response.status_code}: {response.text[:500]}")
     return response.json()
