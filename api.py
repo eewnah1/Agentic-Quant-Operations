@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from aqo_core.agents import run_nebius_copilot, run_research_network
 from aqo_core.llm import complete, llm_status
 from aqo_core.voice import answer_prompt, enhance_answer_with_llm
-from aqo_core.zyrelyx import get_run, list_runs, run_autonomous_mesh
+from aqo_core.zyrelyx import get_run, list_runs, mesh_selftest, run_autonomous_mesh
 
 ROOT = Path(__file__).parent
 app = FastAPI(title="Agentic Quant Operations", version="0.1.0")
@@ -70,6 +70,11 @@ def nebius_copilot_get(symbols: str = "SPY,QQQ,NVDA", days: int = 180, market_sh
 @app.post("/api/zyrelyx/run")
 def zyrelyx_run(req: ZyrelyxRunRequest) -> dict[str, Any]:
     return run_autonomous_mesh(req.objective, min(max(req.days, 60), 500))
+
+
+@app.get("/api/zyrelyx/selftest")
+def zyrelyx_selftest() -> dict[str, Any]:
+    return mesh_selftest()
 
 
 @app.get("/api/zyrelyx/runs")

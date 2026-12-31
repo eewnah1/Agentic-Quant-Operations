@@ -46,3 +46,17 @@ def test_zyrelyx_extracts_objective_shock():
     data = response.json()
     risk = next(a for a in data["agents"] if a["agent"] == "RiskOfficer")
     assert risk["output"]["shock_assumption"] == -0.08
+
+
+def test_zyrelyx_alias_symbols_and_selftest():
+    client = TestClient(app)
+    response = client.post("/api/zyrelyx/run", json={"objective": "Analyze Apple and Nvidia for a risk-controlled allocation", "days": 80})
+    assert response.status_code == 200
+    planner = next(a for a in response.json()["agents"] if a["agent"] == "Planner")
+    assert set(planner["output"]["symbols"]) == {"AAPL", "NVDA"}
+
+    conformance = client.get("/api/zyrelyx/selftest")
+    assert conformance.status_code == 200
+    data = conformance.json()
+    assert data["ok"] is True
+    assert all(row["ok"] for row in data["checks"])

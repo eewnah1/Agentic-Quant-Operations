@@ -4,7 +4,9 @@ QuantOps Autonomous Operations Mesh is a production-style multi-agent system for
 
 Live entry point: `/zyrelyx/`  
 Run API: `POST /api/zyrelyx/run`  
+Conformance API: `GET /api/zyrelyx/selftest`  
 Memory API: `GET /api/zyrelyx/runs` and `GET /api/zyrelyx/runs/{run_id}`  
+Resilient judge mirror: https://eewnah1.github.io/Agentic-Quant-Operations/apps/zyrelyx/  
 Technical walkthrough: https://youtu.be/DjzGBYlo7QQ
 
 ## Why this is agentic rather than a prompt wrapper
@@ -42,11 +44,13 @@ Each agent emits structured JSON, a confidence estimate, duration, status, and e
 - External LLM inference is optional and time-bounded; if unavailable or rate-limited, the mesh uses deterministic evidence-grounded synthesis.
 - Quantitative outputs are reproducible and inspectable, so judges can verify the underlying workflow instead of trusting prose.
 - Runs are stored in an ephemeral registry, identical objectives are cached briefly to protect the public demo from repeat-cost amplification, and the browser stores the latest trace locally for reload inspection.
+- `GET /api/zyrelyx/selftest` performs a bounded end-to-end conformance run and reports judge-facing checks for symbol/shock parsing, agent order, worker containment, concurrency accounting, memory retrieval, guardrails, and memo production.
+- The GitHub Pages mirror tries a dedicated Zyrelyx Render endpoint first and the shared Render endpoint second, reducing the chance that shared-service edge rate limits block judge evaluation.
 
 ## API example
 
 ```bash
-curl -X POST https://agentic-quant-operations.onrender.com/api/zyrelyx/run \
+curl -X POST https://zyrelyx-quantops-mesh.onrender.com/api/zyrelyx/run \
   -H 'content-type: application/json' \
   -d '{"objective":"Analyze SPY QQQ NVDA for a risk-controlled allocation","days":180}'
 ```

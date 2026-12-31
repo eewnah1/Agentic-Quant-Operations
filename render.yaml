@@ -1,5 +1,22 @@
 services:
   - type: web
+    name: zyrelyx-quantops-mesh
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PUBLIC_BASE_URL
+        value: https://zyrelyx-quantops-mesh.onrender.com
+      - key: NEBIUS_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: TRANSWARP_MODEL
+        value: glm-5.3
+
+  - type: web
     name: agentic-quant-operations
     runtime: python
     plan: free
