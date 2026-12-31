@@ -70,6 +70,8 @@ Important response fields:
 - `agents[]` with role, status, duration, confidence, structured output
 - `final.memo`, `stance`, `actions`, `warnings`, `reliability_score`, `audit_hash`; verify the hash with `GET /api/zyrelyx/runs/{run_id}/verify`
 
+A detailed scalability/guardrail operating model is in [`zyrelyx-production.md`](zyrelyx-production.md).
+
 ## Production scaling path
 
 The current hackathon build intentionally runs on a low-cost shared FastAPI service. The production scaling path is:
