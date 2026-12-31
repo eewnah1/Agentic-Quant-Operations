@@ -10,7 +10,7 @@ Metrics API: `GET /api/zyrelyx/metrics`
 Machine-readable architecture manifest: `GET /api/zyrelyx/manifest`  
 Audit verification API: `GET /api/zyrelyx/runs/{run_id}/verify`  
 Resilient judge mirror: https://eewnah1.github.io/Agentic-Quant-Operations/apps/zyrelyx/  
-Technical walkthrough: https://youtu.be/Dk4ywvSiwHI  
+Technical walkthrough: https://youtu.be/-HTyMUgZo0o  
 Final validation report: `docs/zyrelyx-validation.md`
 
 ## Why this is agentic rather than a prompt wrapper
