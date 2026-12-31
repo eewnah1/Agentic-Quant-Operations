@@ -5,6 +5,7 @@ import html
 import os
 import time
 import secrets
+import threading
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
@@ -18,7 +19,7 @@ from pydantic import BaseModel, Field
 from aqo_core.agents import run_nebius_copilot, run_research_network
 from aqo_core.llm import complete, llm_status
 from aqo_core.voice import answer_prompt, enhance_answer_with_llm
-from aqo_core.zyrelyx import get_run, list_runs, mesh_selftest, run_autonomous_mesh, verify_run_audit
+from aqo_core.zyrelyx import get_run, list_runs, mesh_metrics, mesh_selftest, run_autonomous_mesh, verify_run_audit
 
 ROOT = Path(__file__).parent
 app = FastAPI(title="Agentic Quant Operations", version="0.1.0")
@@ -40,6 +41,10 @@ class NebiusCopilotRequest(BaseModel):
 class ZyrelyxRunRequest(BaseModel):
     objective: str = "Analyze SPY, QQQ and NVDA for a risk-controlled allocation."
     days: int = 180
+
+
+ZYRELYX_RATE_BUCKETS: dict[str, list[float]] = {}
+ZYRELYX_RUN_SLOTS = threading.BoundedSemaphore(int(os.getenv("ZYRELYX_MAX_CONCURRENT_RUNS", "4")))
 
 
 @app.get("/health")
@@ -68,8 +73,30 @@ def nebius_copilot_get(symbols: str = "SPY,QQQ,NVDA", days: int = 180, market_sh
 
 
 @app.post("/api/zyrelyx/run")
-def zyrelyx_run(req: ZyrelyxRunRequest) -> dict[str, Any]:
-    return run_autonomous_mesh(req.objective, min(max(req.days, 60), 500))
+def zyrelyx_run(req: ZyrelyxRunRequest, request: Request) -> Any:
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    client = forwarded or (request.client.host if request.client else "unknown")
+    now = time.time()
+    limit = int(os.getenv("ZYRELYX_RATE_LIMIT_PER_MINUTE", "12"))
+    bucket = [ts for ts in ZYRELYX_RATE_BUCKETS.get(client, []) if now - ts < 60]
+    if len(bucket) >= limit:
+        ZYRELYX_RATE_BUCKETS[client] = bucket
+        return JSONResponse(status_code=429, content={"ok": False, "error": "rate-limited", "retry_after_seconds": max(1, int(60 - (now - bucket[0])))})
+    bucket.append(now)
+    ZYRELYX_RATE_BUCKETS[client] = bucket
+    if len(ZYRELYX_RATE_BUCKETS) > 500:
+        ZYRELYX_RATE_BUCKETS.pop(next(iter(ZYRELYX_RATE_BUCKETS)))
+    if not ZYRELYX_RUN_SLOTS.acquire(blocking=False):
+        return JSONResponse(status_code=429, content={"ok": False, "error": "mesh-capacity-busy", "retry_after_seconds": 5})
+    try:
+        return run_autonomous_mesh(req.objective, min(max(req.days, 60), 500))
+    finally:
+        ZYRELYX_RUN_SLOTS.release()
+
+
+@app.get("/api/zyrelyx/metrics")
+def zyrelyx_metrics() -> dict[str, Any]:
+    return mesh_metrics()
 
 
 @app.get("/api/zyrelyx/selftest")
