@@ -1,0 +1,15 @@
+name: zyrelyx-keepalive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Warm dedicated judge endpoint
+        run: |
+          curl -fsS --max-time 30 https://zyrelyx-quantops-mesh.onrender.com/health
+          curl -fsS --max-time 30 -o /dev/null https://zyrelyx-quantops-mesh.onrender.com/zyrelyx/
