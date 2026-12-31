@@ -9,7 +9,7 @@ Memory API: `GET /api/zyrelyx/runs` and `GET /api/zyrelyx/runs/{run_id}`
 Metrics API: `GET /api/zyrelyx/metrics`  
 Audit verification API: `GET /api/zyrelyx/runs/{run_id}/verify`  
 Resilient judge mirror: https://eewnah1.github.io/Agentic-Quant-Operations/apps/zyrelyx/  
-Technical walkthrough: https://youtu.be/AqGcVLv3FLQ
+Technical walkthrough: https://youtu.be/Dk4ywvSiwHI
 
 ## Why this is agentic rather than a prompt wrapper
 
