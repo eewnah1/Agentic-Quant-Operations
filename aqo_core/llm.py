@@ -105,7 +105,9 @@ def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None =
                 max_tokens=max_tokens,
             )
             text = response.choices[0].message.content if response.choices else ""
-            return LLMResult(text=text, provider=provider["name"], model=model)
+            if text and text.strip():
+                return LLMResult(text=text, provider=provider["name"], model=model)
+            last = f"{provider['name']}-empty-response"
         except Exception as exc:
             last = str(exc)[:240]
             continue
