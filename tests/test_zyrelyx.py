@@ -24,6 +24,9 @@ def test_zyrelyx_mesh_end_to_end():
     assert all(a["status"] in {"completed", "degraded"} for a in data["agents"])
     assert data["final"]["memo"]
     assert data["final"]["actions"]
+    assert len(data["final"]["audit_hash"]) == 64
+    stress = next(a for a in data["agents"] if a["agent"] == "StressExplorer")["output"]
+    assert set(stress["scenarios"]) == {"3%", "5%", "8%", "12%"}
 
     listed = client.get("/api/zyrelyx/runs")
     assert listed.status_code == 200
