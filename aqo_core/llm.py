@@ -67,12 +67,15 @@ def complete_named_provider(provider_name: str, system: str, user: str, max_toke
             timeout=timeout,
             max_retries=0,
         )
-        response = client.chat.completions.create(
-            model=model,
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-            temperature=0.22,
-            max_tokens=max_tokens,
-        )
+        request = {
+            "model": model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "temperature": 0.22,
+            "max_tokens": max_tokens,
+        }
+        if provider_name == "nebius-token-factory":
+            request["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
+        response = client.chat.completions.create(**request)
         text = response.choices[0].message.content if response.choices else ""
         return LLMResult(text=text, provider=provider_name, model=model)
     except Exception as exc:
@@ -98,12 +101,15 @@ def complete(system: str, user: str, max_tokens: int = 900, prefer: str | None =
                 timeout=timeout,
                 max_retries=0,
             )
-            response = client.chat.completions.create(
-                model=model,
-                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-                temperature=0.25,
-                max_tokens=max_tokens,
-            )
+            request = {
+                "model": model,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                "temperature": 0.25,
+                "max_tokens": max_tokens,
+            }
+            if provider["name"] == "nebius-token-factory":
+                request["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
+            response = client.chat.completions.create(**request)
             text = response.choices[0].message.content if response.choices else ""
             if text and text.strip():
                 return LLMResult(text=text, provider=provider["name"], model=model)

@@ -197,7 +197,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
     report_state: dict[str, Any] = {}
 
     def report_agent() -> dict[str, Any]:
-        llm = complete(system, prompt, max_tokens=320, prefer="transwarp-tokenhub", timeout=6)
+        llm = complete(system, prompt, max_tokens=320, prefer="nebius-token-factory", timeout=18)
         fallback_memo = _memo_fallback(
             {"objective": objective, "symbols": symbols, "source_summary": ", ".join(sorted(set(sources.values())))},
             market_out,
