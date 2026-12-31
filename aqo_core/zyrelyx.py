@@ -257,7 +257,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
         "duration_ms": duration_ms,
         "objective": objective,
         "orchestration": {
-            "pattern": "planner → tool connector → concurrent specialist workers → critic → report writer",
+            "pattern": "planner → tool connector → concurrent specialist workers → critic → report writer → evidence ledger",
             "state": "single versioned run state passed through structured agent outputs",
             "memory": "ephemeral run registry for inspectable execution traces",
             "fault_tolerance": "agent boundary catches worker failure; market-data and LLM fallbacks preserve bounded operation",
