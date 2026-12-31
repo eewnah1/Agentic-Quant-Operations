@@ -10,6 +10,7 @@ import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from typing import Any, Callable
 
 from .agents import _verdict
@@ -43,7 +44,7 @@ def _db_connect() -> sqlite3.Connection:
 def _persist_run(row: dict[str, Any]) -> None:
     try:
         payload = json.dumps(row, separators=(",", ":"), default=str)
-        with DB_LOCK, _db_connect() as conn:
+        with DB_LOCK, closing(_db_connect()) as conn, conn:
             conn.execute("INSERT OR REPLACE INTO runs(run_id, created_at, payload) VALUES (?, ?, ?)", (row["run_id"], row["created_at"], payload))
             conn.execute("DELETE FROM runs WHERE run_id NOT IN (SELECT run_id FROM runs ORDER BY created_at DESC LIMIT 200)")
     except Exception:
@@ -52,7 +53,7 @@ def _persist_run(row: dict[str, Any]) -> None:
 
 def _load_run(run_id: str) -> dict[str, Any] | None:
     try:
-        with DB_LOCK, _db_connect() as conn:
+        with DB_LOCK, closing(_db_connect()) as conn:
             row = conn.execute("SELECT payload FROM runs WHERE run_id = ?", (run_id,)).fetchone()
         return json.loads(row[0]) if row else None
     except Exception:
@@ -61,7 +62,7 @@ def _load_run(run_id: str) -> dict[str, Any] | None:
 
 def _count_runs() -> int:
     try:
-        with DB_LOCK, _db_connect() as conn:
+        with DB_LOCK, closing(_db_connect()) as conn:
             row = conn.execute("SELECT COUNT(*) FROM runs").fetchone()
         return int(row[0]) if row else 0
     except Exception:
@@ -70,7 +71,7 @@ def _count_runs() -> int:
 
 def _load_recent_runs(limit: int = 10) -> list[dict[str, Any]]:
     try:
-        with DB_LOCK, _db_connect() as conn:
+        with DB_LOCK, closing(_db_connect()) as conn:
             rows = conn.execute("SELECT payload FROM runs ORDER BY rowid DESC LIMIT ?", (limit,)).fetchall()
         return [json.loads(row[0]) for row in rows]
     except Exception:
