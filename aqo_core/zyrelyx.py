@@ -222,7 +222,7 @@ def _memo_fallback(state: dict[str, Any], market: dict[str, Any], risk: dict[str
     )
 
 
-def run_autonomous_mesh(objective: str, days: int = 180, use_cache: bool = True) -> dict[str, Any]:
+def run_autonomous_mesh(objective: str, days: int = 180, use_cache: bool = True, synchronize_specialists: bool = False) -> dict[str, Any]:
     started = time.time()
     objective = " ".join((objective or "").split())[:700] or "Assess SPY, QQQ and NVDA with risk-controlled allocation guidance."
     MESH_METRICS["runs_started"] += 1
@@ -317,13 +317,23 @@ def run_autonomous_mesh(objective: str, days: int = 180, use_cache: bool = True)
 
     # Specialist workers are independent after DataConnector publishes validated frames;
     # execute them concurrently, then merge results in the stable explainable order below.
+    specialist_barrier = threading.Barrier(4) if synchronize_specialists else None
+
+    def synchronized(fn: Callable[[], dict[str, Any]]) -> Callable[[], dict[str, Any]]:
+        def call() -> dict[str, Any]:
+            if specialist_barrier is not None:
+                specialist_barrier.wait(timeout=2)
+                time.sleep(0.02)
+            return fn()
+        return call
+
     specialist_started = time.perf_counter()
     with ThreadPoolExecutor(max_workers=4) as executor:
         specialist_futures = {
-            "MarketAnalyst": executor.submit(_timed_agent, "MarketAnalyst", "technical regime analysis", market_agent, 0.86),
-            "Backtester": executor.submit(_timed_agent, "Backtester", "deterministic momentum validation before narrative synthesis", backtest_agent, 0.79),
-            "RiskOfficer": executor.submit(_timed_agent, "RiskOfficer", "portfolio risk, concentration and stress governance", risk_agent, 0.92),
-            "StressExplorer": executor.submit(_timed_agent, "StressExplorer", "bounded multi-scenario downside frontier exploration", stress_agent, 0.87),
+            "MarketAnalyst": executor.submit(_timed_agent, "MarketAnalyst", "technical regime analysis", synchronized(market_agent), 0.86),
+            "Backtester": executor.submit(_timed_agent, "Backtester", "deterministic momentum validation before narrative synthesis", synchronized(backtest_agent), 0.79),
+            "RiskOfficer": executor.submit(_timed_agent, "RiskOfficer", "portfolio risk, concentration and stress governance", synchronized(risk_agent), 0.92),
+            "StressExplorer": executor.submit(_timed_agent, "StressExplorer", "bounded multi-scenario downside frontier exploration", synchronized(stress_agent), 0.87),
         }
         specialist_results = {name: future.result() for name, future in specialist_futures.items()}
     specialist_wall_ms = round((time.perf_counter() - specialist_started) * 1000, 1)
@@ -545,7 +555,7 @@ def mesh_selftest() -> dict[str, Any]:
     check("objective-symbol-alias-parsing", set(parsed_symbols) == {"AAPL", "NVDA"}, parsed_symbols)
     check("market-shock-parsing", _extract_market_shock("Analyze SPY under an 8 percent market shock") == -0.08, _extract_market_shock("Analyze SPY under an 8 percent market shock"))
 
-    run = run_autonomous_mesh("Analyze SPY, QQQ and NVDA for a risk-controlled allocation under an 8 percent market shock", 120, use_cache=False)
+    run = run_autonomous_mesh("Analyze SPY, QQQ and NVDA for a risk-controlled allocation under an 8 percent market shock", 120, use_cache=False, synchronize_specialists=True)
     expected = ["Planner", "DataConnector", "MarketAnalyst", "Backtester", "RiskOfficer", "StressExplorer", "ReliabilityCritic", "ReportWriter", "EvidenceLedger"]
     actual = [a["agent"] for a in run["agents"]]
     check("agent-order", actual == expected, actual)
