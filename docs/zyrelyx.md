@@ -18,10 +18,12 @@ objective
   → Planner
   → DataConnector
   → MarketAnalyst ─┐
-  → Backtester     ├ specialist tool workers
-  → RiskOfficer   ─┘
+  → Backtester     ├ concurrent specialist tool workers
+  → RiskOfficer    │
+  → StressExplorer─┘
   → ReliabilityCritic
   → ReportWriter
+  → EvidenceLedger
   → versioned run memory + operations memo
 ```
 
@@ -34,8 +36,10 @@ Each agent emits structured JSON, a confidence estimate, duration, status, and e
 3. **MarketAnalyst** — calculates close, moving averages, returns, RSI, volatility, Sharpe ratio, drawdown, trend score, verdicts, and evidence.
 4. **Backtester** — validates simple momentum behavior deterministically before any narrative is generated.
 5. **RiskOfficer** — aligns weighted portfolio returns and calculates volatility, Sharpe, drawdown, historical VaR, covariance risk contributions, diversification benefit, and beta-weighted objective-specific market-shock impact.
-6. **ReliabilityCritic** — inspects fallback use, risk threshold breaches, severe stress impact, and missing evidence. It produces warnings, reliability score, stance, and prioritized actions.
-7. **ReportWriter** — synthesizes the committee-style operations memo through an OpenAI-compatible LLM provider when configured, then a free anonymous community inference fallback when reachable, with a deterministic memo fallback preserving availability.
+6. **StressExplorer** — evaluates a bounded 3%, 5%, 8%, and 12% downside frontier and identifies the first severe/extreme scenario instead of reporting a single static stress point.
+7. **ReliabilityCritic** — inspects fallback use, risk threshold breaches, severe stress impact, and missing evidence. It produces warnings, reliability score, stance, and prioritized actions.
+8. **ReportWriter** — synthesizes the committee-style operations memo through an OpenAI-compatible LLM provider when configured, then a free anonymous community inference fallback when reachable, with a deterministic memo fallback preserving availability.
+9. **EvidenceLedger** — emits a deterministic SHA-256 canonical-JSON fingerprint over the objective, ordered agent outputs, and final stance/actions/memo so judges can verify trace integrity.
 
 ## Fault tolerance and latency controls
 
@@ -44,7 +48,7 @@ Each agent emits structured JSON, a confidence estimate, duration, status, and e
 - External LLM inference is optional and time-bounded; if unavailable or rate-limited, the mesh uses deterministic evidence-grounded synthesis.
 - Quantitative outputs are reproducible and inspectable, so judges can verify the underlying workflow instead of trusting prose.
 - Runs are stored in an ephemeral registry, identical objectives are cached briefly to protect the public demo from repeat-cost amplification, and the browser stores the latest trace locally for reload inspection.
-- `GET /api/zyrelyx/selftest` performs a bounded end-to-end conformance run and reports judge-facing checks for symbol/shock parsing, agent order, worker containment, concurrency accounting, memory retrieval, guardrails, and memo production.
+- `GET /api/zyrelyx/selftest` performs a bounded end-to-end conformance run and reports judge-facing checks for symbol/shock parsing, agent order, worker containment, concurrency accounting, memory retrieval, guardrails, memo production, and audit fingerprints.
 - The GitHub Pages mirror tries a dedicated Zyrelyx Render endpoint first and the shared Render endpoint second, reducing the chance that shared-service edge rate limits block judge evaluation.
 
 ## API example
@@ -60,7 +64,7 @@ Important response fields:
 - `run_id`, `created_at`, `duration_ms`
 - `orchestration.pattern`, `state`, `memory`, `fault_tolerance`
 - `agents[]` with role, status, duration, confidence, structured output
-- `final.memo`, `stance`, `actions`, `warnings`, `reliability_score`
+- `final.memo`, `stance`, `actions`, `warnings`, `reliability_score`, `audit_hash`
 
 ## Production scaling path
 

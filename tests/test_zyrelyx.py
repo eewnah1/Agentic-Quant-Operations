@@ -16,8 +16,10 @@ def test_zyrelyx_mesh_end_to_end():
         "MarketAnalyst",
         "Backtester",
         "RiskOfficer",
+        "StressExplorer",
         "ReliabilityCritic",
         "ReportWriter",
+        "EvidenceLedger",
     ]
     assert all(a["status"] in {"completed", "degraded"} for a in data["agents"])
     assert data["final"]["memo"]

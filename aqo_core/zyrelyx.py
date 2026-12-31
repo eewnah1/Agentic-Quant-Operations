@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import re
 import time
 import uuid
@@ -142,18 +144,38 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
     def risk_agent() -> dict[str, Any]:
         return {"portfolio": portfolio, "market_shock": stress, "shock_assumption": market_shock, "effective_weights": weights}
 
+    def stress_agent() -> dict[str, Any]:
+        levels = [0.03, 0.05, 0.08, 0.12]
+        scenarios = {
+            f"{level:.0%}": stress_test_portfolio(frames, weights, market_shock=-level)
+            for level in levels
+        }
+        tipping = next((label for label, row in scenarios.items() if row.get("severity") in {"severe", "extreme"}), "none-tested")
+        return {
+            "requested_shock": f"{abs(market_shock):.0%}",
+            "scenarios": scenarios,
+            "first_severe_or_extreme": tipping,
+            "interpretation": "convex downside frontier across bounded market-shock scenarios",
+        }
+
     # Specialist workers are independent after DataConnector publishes validated frames;
     # execute them concurrently, then merge results in the stable explainable order below.
     specialist_started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=3) as executor:
+    with ThreadPoolExecutor(max_workers=4) as executor:
         specialist_futures = {
             "MarketAnalyst": executor.submit(_timed_agent, "MarketAnalyst", "technical regime analysis", market_agent, 0.86),
             "Backtester": executor.submit(_timed_agent, "Backtester", "deterministic momentum validation before narrative synthesis", backtest_agent, 0.79),
             "RiskOfficer": executor.submit(_timed_agent, "RiskOfficer", "portfolio risk, concentration and stress governance", risk_agent, 0.92),
+            "StressExplorer": executor.submit(_timed_agent, "StressExplorer", "bounded multi-scenario downside frontier exploration", stress_agent, 0.87),
         }
         specialist_results = {name: future.result() for name, future in specialist_futures.items()}
     specialist_wall_ms = round((time.perf_counter() - specialist_started) * 1000, 1)
-    agents.extend([specialist_results["MarketAnalyst"], specialist_results["Backtester"], specialist_results["RiskOfficer"]])
+    agents.extend([
+        specialist_results["MarketAnalyst"],
+        specialist_results["Backtester"],
+        specialist_results["RiskOfficer"],
+        specialist_results["StressExplorer"],
+    ])
 
     def critic() -> dict[str, Any]:
         fallback_count = sum(1 for source in sources.values() if source == "deterministic-synthetic")
@@ -163,7 +185,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
         if portfolio.get("risk_score", 0) > 65:
             warnings.append("portfolio risk score exceeds the 65/100 reduction threshold")
         if stress.get("severity") in {"severe", "extreme"}:
-            warnings.append("five-percent equity shock creates severe modeled downside")
+            warnings.append(f"{abs(market_shock):.0%} equity shock creates severe modeled downside")
         stance = "risk-controlled selective deployment"
         if portfolio.get("risk_score", 0) > 65 or stress.get("severity") in {"severe", "extreme"}:
             stance = "reduce gross exposure and validate before deployment"
@@ -176,8 +198,12 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
         ]
         if stress.get("largest_driver"):
             actions.insert(0, f"review {stress['largest_driver']} first because it is the largest modeled shock driver")
+        scenario = agents[5]["output"]
+        tipping = scenario.get("first_severe_or_extreme")
+        if tipping not in {None, "none-tested"}:
+            warnings.append(f"scenario frontier reaches severe/extreme downside at {tipping}")
         reliability = max(35, 92 - fallback_count * 9 - (12 if portfolio.get("risk_score", 0) > 65 else 0))
-        return {"warnings": warnings, "stance": stance, "actions": actions, "reliability_score": reliability}
+        return {"warnings": warnings, "stance": stance, "actions": actions, "reliability_score": reliability, "stress_frontier": scenario.get("scenarios", {})}
 
     agents.append(_timed_agent("ReliabilityCritic", "fault detection, uncertainty framing and guardrail enforcement", critic, 0.9))
     critic_out = agents[-1]["output"]
@@ -190,6 +216,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
         "market": {k: {"close": v.get("close"), "trend": v.get("trend_score"), "rsi": v.get("rsi_14"), "sharpe": v.get("sharpe"), "verdict": v.get("verdict"), "evidence": v.get("evidence")} for k, v in market_out.items()},
         "portfolio": portfolio,
         "stress": stress,
+        "stress_frontier": agents[5]["output"].get("scenarios", {}),
         "critic": critic_out,
     }
     system = "You are the ReportWriter agent in a production multi-agent quantitative operations mesh. Be concise, evidence-grounded, explicit about uncertainty, and never promise returns or give personalized financial advice."
@@ -211,6 +238,22 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
     agents.append(_timed_agent("ReportWriter", "tool-augmented committee memo synthesis with deterministic fallback", report_agent, 0.84))
     memo = str(report_state.get("memo") or agents[-1]["output"].get("memo") or "")
 
+    def ledger_agent() -> dict[str, Any]:
+        payload = {
+            "objective": objective,
+            "agents": agents,
+            "final": {"memo": memo, "stance": critic_out["stance"], "actions": critic_out["actions"], "reliability_score": critic_out["reliability_score"]},
+        }
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()
+        return {
+            "algorithm": "sha256 canonical-json trace fingerprint",
+            "audit_hash": hashlib.sha256(canonical).hexdigest(),
+            "event_count": len(agents) + 1,
+            "scope": "objective, ordered agent outputs, final stance/actions/memo",
+        }
+
+    agents.append(_timed_agent("EvidenceLedger", "tamper-evident run fingerprint and audit-boundary metadata", ledger_agent, 0.89))
+
     duration_ms = round((time.time() - started) * 1000, 1)
     result = {
         "run_id": run_id,
@@ -223,13 +266,13 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
             "memory": "ephemeral run registry for inspectable execution traces",
             "fault_tolerance": "agent boundary catches worker failure; market-data and LLM fallbacks preserve bounded operation",
             "concurrency": {
-                "mode": "three-worker thread pool for independent specialists",
+                "mode": "four-worker thread pool for independent specialists",
                 "specialist_wall_ms": specialist_wall_ms,
-                "serial_worker_sum_ms": round(sum(specialist_results[name]["duration_ms"] for name in ("MarketAnalyst", "Backtester", "RiskOfficer")), 1),
+                "serial_worker_sum_ms": round(sum(specialist_results[name]["duration_ms"] for name in ("MarketAnalyst", "Backtester", "RiskOfficer", "StressExplorer")), 1),
             },
         },
         "agents": agents,
-        "final": {"memo": memo, "stance": critic_out["stance"], "actions": critic_out["actions"], "reliability_score": critic_out["reliability_score"], "warnings": critic_out["warnings"]},
+        "final": {"memo": memo, "stance": critic_out["stance"], "actions": critic_out["actions"], "reliability_score": critic_out["reliability_score"], "warnings": critic_out["warnings"], "audit_hash": agents[-1]["output"]["audit_hash"]},
     }
     RUN_REGISTRY[run_id] = result
     RUN_CACHE[cache_key] = (time.time(), run_id)
@@ -263,7 +306,7 @@ def mesh_selftest() -> dict[str, Any]:
     check("market-shock-parsing", _extract_market_shock("Analyze SPY under an 8 percent market shock") == -0.08, _extract_market_shock("Analyze SPY under an 8 percent market shock"))
 
     run = run_autonomous_mesh("Analyze SPY, QQQ and NVDA for a risk-controlled allocation under an 8 percent market shock", 120)
-    expected = ["Planner", "DataConnector", "MarketAnalyst", "Backtester", "RiskOfficer", "ReliabilityCritic", "ReportWriter"]
+    expected = ["Planner", "DataConnector", "MarketAnalyst", "Backtester", "RiskOfficer", "StressExplorer", "ReliabilityCritic", "ReportWriter", "EvidenceLedger"]
     actual = [a["agent"] for a in run["agents"]]
     check("agent-order", actual == expected, actual)
     check("all-agents-contained", all(a["status"] in {"completed", "degraded"} for a in run["agents"]), [a["status"] for a in run["agents"]])
@@ -271,6 +314,7 @@ def mesh_selftest() -> dict[str, Any]:
     check("memory-retrievable", get_run(run["run_id"]) is not None, run["run_id"])
     check("guardrail-output", bool(run["final"]["actions"]) and 0 <= run["final"]["reliability_score"] <= 100, {"actions": len(run["final"]["actions"]), "reliability_score": run["final"]["reliability_score"]})
     check("memo-produced", bool(run["final"]["memo"]), {"chars": len(run["final"]["memo"])})
+    check("audit-ledger-present", bool(run["final"].get("audit_hash")) and len(run["final"]["audit_hash"]) == 64, run["final"].get("audit_hash"))
 
     return {
         "ok": all(row["ok"] for row in checks),
