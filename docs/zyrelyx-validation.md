@@ -1,9 +1,10 @@
 # Zyrelyx final validation report
 
-Validation timestamp: **31 Dec 2026, 18:55–18:58 SGT**  
+Validation timestamp: **31 Dec 2026, 19:06–19:09 SGT**  
 Deployment under test: `https://zyrelyx-quantops-mesh.onrender.com`  
 Static judge mirror: `https://eewnah1.github.io/Agentic-Quant-Operations/apps/zyrelyx/`  
-Application commit under test: `5a59622` (follow-on commits were documentation/workflow-only)  
+Live deployment commit under test: `b41e5b8`  
+Application behavior last changed in: `5a59622` (later commits were documentation/workflow-only)  
 Validation method: live HTTP endpoint checks plus a browser test of the GitHub Pages judge path; this document records the stable evidence.
 
 ## 1. Service health and configured inference route
@@ -27,13 +28,13 @@ The live weighted-portfolio run used **Nebius Token Factory** with model `nvidia
 | market-shock-parsing | PASS | extracted `-0.08` from an eight-percent shock objective |
 | agent-order | PASS | Planner → DataConnector → MarketAnalyst/Backtester/RiskOfficer/StressExplorer → ReliabilityCritic → ReportWriter → EvidenceLedger |
 | all-agents-contained | PASS | all 9 agents ended in completed/degraded states |
-| concurrent-specialists | PASS | 4-worker pool; wall time 796.0 ms versus 1,344.2 ms serial worker sum; observed worker overlap `true` |
+| concurrent-specialists | PASS | 4-worker pool; wall time 809.6 ms versus 1,154.7 ms serial worker sum; observed worker overlap `true` |
 | memory-retrievable | PASS | sample run retrievable; durable SQLite rows present |
 | guardrail-output | PASS | 4 actions, reliability 80, recommended mitigation present, shock improvement 5.31% in that sample |
 | memo-produced | PASS | 1,061-character memo |
 | audit-ledger-present | PASS | 64-character SHA-256 fingerprint and independent recomputation `true` |
 
-The final conformance run completed in **2,449.3 ms** and also passed **9/9** checks.
+The final conformance run completed in **2,708.8 ms** and also passed **9/9** checks.
 
 ## 3. Weighted portfolio and counterfactual mitigation evidence
 
@@ -43,10 +44,10 @@ A live POST `/api/zyrelyx/run` used the objective:
 
 Recorded run evidence:
 
-- run id: `8dbe4a5b7cc6`
+- run id: `34b0ba6c772d`
 - HTTP status: **200**
 - agent count: **9**
-- duration: **3,203.9 ms**
+- duration: **2,931.2 ms**
 - reliability score: **92/100**
 - audit verification endpoint: HTTP **200**, `ok: true`
 - memo provider: `nebius-token-factory`
@@ -90,7 +91,7 @@ This is evidence-grounded scenario analysis, not a claim of guaranteed future re
 
 - `GET /api/zyrelyx/runs/8dbe4a5b7cc6` returned HTTP **200** with all **9** agents.
 - `GET /api/zyrelyx/runs/8dbe4a5b7cc6/verify` returned HTTP **200** and `ok: true`.
-- The expected and recomputed audit hashes both were `51608516c06f8ce1ab383f1ed7fb78c984906eb901db71af6cdd500fb50a415d`.
+- The expected and recomputed audit hashes both were `33427e0dc0243cf60e2e3e550e3e9c7ffa8e0a047e5a0d1facfe22b74f123c3d`.
 - Verification scope: objective, ordered agent outputs, final stance/actions/memo.
 - Missing run detail and missing verification lookups returned HTTP **404** with `{"ok": false, "error": "run-not-found"}`.
 
@@ -102,7 +103,7 @@ This is evidence-grounded scenario analysis, not a claim of guaranteed future re
 - cache hit count after repeat-objective execution
 - degraded-agent event count: **0**
 - persistence error count: **0**
-- average duration: about **4.2 seconds** at the sampled instant
+- average duration: about **4.1 seconds** at the sampled instant
 - registry rows and durable rows backed by SQLite
 
 The static judge mirror displayed `cached trace` when a repeat objective returned a cached result, so cache reuse is visible rather than mistaken for a fresh execution.
@@ -122,7 +123,7 @@ The static judge mirror displayed `cached trace` when a repeat objective returne
 
 The GitHub Pages mirror was loaded in a browser and completed a live backend run:
 
-- status: `Run 2a610b064385 complete · cached trace`
+- status: `Run c69a6e8d3be6 complete · cached trace`
 - visible agent cards: **9**
 - browser JavaScript errors: **0**
 - counterfactual mitigation row visible: **yes**
