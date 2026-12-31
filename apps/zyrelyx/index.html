@@ -38,12 +38,21 @@ async function apiJson(path,opts={}){
  throw last||new Error('No mesh API is reachable');
 }
 function esc(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-async function run(){
- $('run').disabled=true;$('run').textContent='Running agents…';$('status').textContent='Mesh executing';
+function mdLite(s){return esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
+async function run(attempt=0){
+ $('run').disabled=true;$('run').textContent='Running agents…';$('status').textContent=attempt?'Waiting for live mesh API · retry '+attempt+'/3':'Mesh executing';
+ let retry=false;
  try{
   const data=await apiJson('/api/zyrelyx/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objective:$('objective').value,days:180})}); render(data); loadRuns();
- }catch(e){const fallback=offlineRun(e.message);render(fallback);$('status').textContent='Local fixture fallback — live API unavailable'}
- finally{$('run').disabled=false;$('run').textContent='Run autonomous mesh'}
+ }catch(e){
+  if(attempt<3){
+   retry=true;
+   setTimeout(()=>run(attempt+1),5000+attempt*5000);
+  }else{
+   const fallback=offlineRun(e.message);render(fallback);$('status').textContent='Local fixture fallback — live API unavailable';
+  }
+ }
+ finally{if(!retry){$('run').disabled=false;$('run').textContent='Run autonomous mesh'}}
 }
 function offlineRun(reason){
  const agents=[
