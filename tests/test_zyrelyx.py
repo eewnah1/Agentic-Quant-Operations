@@ -36,6 +36,11 @@ def test_zyrelyx_mesh_end_to_end():
     assert detail.status_code == 200
     assert detail.json()["run_id"] == data["run_id"]
 
+    verification = client.get(f"/api/zyrelyx/runs/{data['run_id']}/verify")
+    assert verification.status_code == 200
+    assert verification.json()["ok"] is True
+    assert verification.json()["expected_hash"] == data["final"]["audit_hash"]
+
 
 def test_zyrelyx_dashboard_served():
     client = TestClient(app)

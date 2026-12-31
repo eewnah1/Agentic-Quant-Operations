@@ -239,11 +239,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
     memo = str(report_state.get("memo") or agents[-1]["output"].get("memo") or "")
 
     def ledger_agent() -> dict[str, Any]:
-        payload = {
-            "objective": objective,
-            "agents": agents,
-            "final": {"memo": memo, "stance": critic_out["stance"], "actions": critic_out["actions"], "reliability_score": critic_out["reliability_score"]},
-        }
+        payload = audit_payload(objective, agents, memo, critic_out)
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()
         return {
             "algorithm": "sha256 canonical-json trace fingerprint",
@@ -294,6 +290,43 @@ def list_runs() -> list[dict[str, Any]]:
     ]
 
 
+def audit_payload(objective: str, agents: list[dict[str, Any]], memo: str, critic_out: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "objective": objective,
+        "agents": agents,
+        "final": {
+            "memo": memo,
+            "stance": critic_out["stance"],
+            "actions": critic_out["actions"],
+            "reliability_score": critic_out["reliability_score"],
+        },
+    }
+
+
+def verify_run_audit(run: dict[str, Any]) -> dict[str, Any]:
+    ledger = next((a for a in run.get("agents", []) if a.get("agent") == "EvidenceLedger"), None)
+    if not ledger:
+        return {"ok": False, "error": "EvidenceLedger agent missing", "expected_hash": None, "actual_hash": None}
+    agents = [a for a in run.get("agents", []) if a.get("agent") != "EvidenceLedger"]
+    critic_out = {
+        "stance": run["final"]["stance"],
+        "actions": run["final"]["actions"],
+        "reliability_score": run["final"]["reliability_score"],
+    }
+    payload = audit_payload(run["objective"], agents, run["final"]["memo"], critic_out)
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()
+    expected = hashlib.sha256(canonical).hexdigest()
+    actual = run["final"].get("audit_hash")
+    return {
+        "ok": bool(actual) and expected == actual,
+        "algorithm": "sha256 canonical-json trace fingerprint",
+        "expected_hash": expected,
+        "actual_hash": actual,
+        "agent_count_without_ledger": len(agents),
+        "scope": ledger["output"].get("scope"),
+    }
+
+
 def mesh_selftest() -> dict[str, Any]:
     """Run a bounded end-to-end conformance check for judge-facing verification."""
     checks: list[dict[str, Any]] = []
@@ -314,7 +347,8 @@ def mesh_selftest() -> dict[str, Any]:
     check("memory-retrievable", get_run(run["run_id"]) is not None, run["run_id"])
     check("guardrail-output", bool(run["final"]["actions"]) and 0 <= run["final"]["reliability_score"] <= 100, {"actions": len(run["final"]["actions"]), "reliability_score": run["final"]["reliability_score"]})
     check("memo-produced", bool(run["final"]["memo"]), {"chars": len(run["final"]["memo"])})
-    check("audit-ledger-present", bool(run["final"].get("audit_hash")) and len(run["final"]["audit_hash"]) == 64, run["final"].get("audit_hash"))
+    audit_verification = verify_run_audit(run)
+    check("audit-ledger-present", bool(run["final"].get("audit_hash")) and len(run["final"]["audit_hash"]) == 64 and audit_verification["ok"], {"audit_hash": run["final"].get("audit_hash"), "verification_ok": audit_verification["ok"]})
 
     return {
         "ok": all(row["ok"] for row in checks),

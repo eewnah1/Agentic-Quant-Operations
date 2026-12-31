@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from aqo_core.agents import run_nebius_copilot, run_research_network
 from aqo_core.llm import complete, llm_status
 from aqo_core.voice import answer_prompt, enhance_answer_with_llm
-from aqo_core.zyrelyx import get_run, list_runs, mesh_selftest, run_autonomous_mesh
+from aqo_core.zyrelyx import get_run, list_runs, mesh_selftest, run_autonomous_mesh, verify_run_audit
 
 ROOT = Path(__file__).parent
 app = FastAPI(title="Agentic Quant Operations", version="0.1.0")
@@ -88,6 +88,14 @@ def zyrelyx_run_detail(run_id: str) -> dict[str, Any]:
     if not row:
         return {"error": "run-not-found"}
     return row
+
+
+@app.get("/api/zyrelyx/runs/{run_id}/verify")
+def zyrelyx_run_verify(run_id: str) -> dict[str, Any]:
+    row = get_run(run_id)
+    if not row:
+        return {"ok": False, "error": "run-not-found"}
+    return verify_run_audit(row)
 
 
 def _static_page(path: str) -> FileResponse:

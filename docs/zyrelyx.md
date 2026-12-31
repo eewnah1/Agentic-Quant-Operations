@@ -49,6 +49,7 @@ Each agent emits structured JSON, a confidence estimate, duration, status, and e
 - Quantitative outputs are reproducible and inspectable, so judges can verify the underlying workflow instead of trusting prose.
 - Runs are stored in an ephemeral registry, identical objectives are cached briefly to protect the public demo from repeat-cost amplification, and the browser stores the latest trace locally for reload inspection.
 - `GET /api/zyrelyx/selftest` performs a bounded end-to-end conformance run and reports judge-facing checks for symbol/shock parsing, agent order, worker containment, concurrency accounting, memory retrieval, guardrails, memo production, and audit fingerprints.
+- `GET /api/zyrelyx/runs/{run_id}/verify` independently recomputes the canonical-JSON SHA-256 fingerprint from stored objective/agent/final state and compares it with the emitted EvidenceLedger hash.
 - The GitHub Pages mirror tries a dedicated Zyrelyx Render endpoint first and the shared Render endpoint second, reducing the chance that shared-service edge rate limits block judge evaluation.
 
 ## API example
@@ -64,7 +65,7 @@ Important response fields:
 - `run_id`, `created_at`, `duration_ms`
 - `orchestration.pattern`, `state`, `memory`, `fault_tolerance`
 - `agents[]` with role, status, duration, confidence, structured output
-- `final.memo`, `stance`, `actions`, `warnings`, `reliability_score`, `audit_hash`
+- `final.memo`, `stance`, `actions`, `warnings`, `reliability_score`, `audit_hash`; verify the hash with `GET /api/zyrelyx/runs/{run_id}/verify`
 
 ## Production scaling path
 
