@@ -430,7 +430,7 @@ def run_autonomous_mesh(objective: str, days: int = 180, use_cache: bool = True,
         "orchestration": {
             "pattern": "planner → tool connector → concurrent specialist workers → critic → report writer → evidence ledger",
             "state": "single versioned run state passed through structured agent outputs",
-            "memory": "ephemeral run registry for inspectable execution traces",
+            "memory": "bounded hot registry plus SQLite-backed durable run memory",
             "fault_tolerance": "agent boundary catches worker failure; market-data and LLM fallbacks preserve bounded operation",
             "concurrency": {
                 "mode": "four-worker thread pool for independent specialists",
