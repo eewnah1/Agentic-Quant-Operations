@@ -59,6 +59,8 @@ def test_zyrelyx_dashboard_served():
     response = client.get("/zyrelyx/")
     assert response.status_code == 200
     assert "Autonomous Operations Mesh" in response.text
+    assert client.get("/api/zyrelyx/runs/not-found").status_code == 404
+    assert client.get("/api/zyrelyx/runs/not-found/verify").status_code == 404
 
 
 def test_zyrelyx_extracts_objective_shock():

@@ -116,18 +116,18 @@ def zyrelyx_runs() -> list[dict[str, Any]]:
 
 
 @app.get("/api/zyrelyx/runs/{run_id}")
-def zyrelyx_run_detail(run_id: str) -> dict[str, Any]:
+def zyrelyx_run_detail(run_id: str) -> Any:
     row = get_run(run_id)
     if not row:
-        return {"error": "run-not-found"}
+        return JSONResponse(status_code=404, content={"ok": False, "error": "run-not-found"})
     return row
 
 
 @app.get("/api/zyrelyx/runs/{run_id}/verify")
-def zyrelyx_run_verify(run_id: str) -> dict[str, Any]:
+def zyrelyx_run_verify(run_id: str) -> Any:
     row = get_run(run_id)
     if not row:
-        return {"ok": False, "error": "run-not-found"}
+        return JSONResponse(status_code=404, content={"ok": False, "error": "run-not-found"})
     return verify_run_audit(row)
 
 
