@@ -63,7 +63,7 @@ function render(data){
  localStorage.setItem('zyrelyx-last',JSON.stringify(data));
  $('mAgents').textContent=data.agents.length;$('mLatency').textContent=(data.duration_ms/1000).toFixed(1)+'s';$('mReliability').textContent=data.final.reliability_score+'/100';$('status').textContent='Run '+data.run_id+' complete'+(data.cache_hit?' · cached trace':'');
  $('trace').innerHTML=data.agents.map((a,i)=>`<div class="agent ${a.status==='degraded'?'degraded':''}"><b>${i+1}. ${esc(a.agent)} <span class="${a.status==='completed'?'ok':'bad'}">${esc(a.status)}</span></b><small>${esc(a.role)} · ${a.duration_ms}ms · confidence ${Math.round(a.confidence*100)}%</small><details><summary>Structured output</summary><pre>${esc(JSON.stringify(a.output,null,2).slice(0,3600))}</pre></details></div>`).join('');
- $('memo').textContent=data.final.memo;
+ $('memo').innerHTML=mdLite(data.final.memo);
  const verifyLink=data.run_id&&data.run_id!=='local-fixture'?' <a class="endpoint" target="_blank" rel="noopener" href="'+esc(activeApiBase)+'/api/zyrelyx/runs/'+encodeURIComponent(data.run_id)+'/verify">verify</a>':'';
  const writerOut=(data.agents.find(a=>a.agent==='ReportWriter')||{output:{}}).output||{};
  const providerLine=writerOut.provider?'<p><b>Memo synthesis:</b> '+esc(writerOut.provider)+(writerOut.model?' · '+esc(writerOut.model):'')+(writerOut.fallback_used?' · deterministic fallback':'')+'</p>':'';
