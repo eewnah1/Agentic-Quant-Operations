@@ -1,6 +1,6 @@
 # Zyrelyx final validation report
 
-Validation timestamp: **31 Dec 2026, 10:41–10:44 SGT**  
+Validation timestamp: **31 Dec 2026, 18:41–18:44 SGT**  
 Deployment under test: `https://zyrelyx-quantops-mesh.onrender.com`  
 Static judge mirror: `https://eewnah1.github.io/Agentic-Quant-Operations/apps/zyrelyx/`  
 Repository commit under test: `7962d35`  
