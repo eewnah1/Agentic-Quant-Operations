@@ -462,6 +462,30 @@ def list_runs() -> list[dict[str, Any]]:
     ]
 
 
+def mesh_manifest() -> dict[str, Any]:
+    return {
+        "name": "QuantOps Autonomous Operations Mesh",
+        "version": "zyrelyx-2026-12-31",
+        "execution_pattern": "planner → tool connector → concurrent specialist workers → critic → report writer → evidence ledger",
+        "agents": [
+            {"name": "Planner", "inputs": ["objective"], "outputs": ["task graph", "symbols", "weights", "guardrails"], "failure_mode": "bounded default objective and symbol extraction"},
+            {"name": "DataConnector", "inputs": ["symbols", "days"], "outputs": ["market frames", "source/freshness metadata"], "failure_mode": "snapshot → yfinance → deterministic synthetic fallback"},
+            {"name": "MarketAnalyst", "inputs": ["market frames"], "outputs": ["trend", "RSI", "volatility", "Sharpe", "verdict evidence"], "failure_mode": "contained degraded agent boundary"},
+            {"name": "Backtester", "inputs": ["market frames"], "outputs": ["deterministic momentum validation"], "failure_mode": "contained degraded agent boundary"},
+            {"name": "RiskOfficer", "inputs": ["market frames", "cash-aware weights", "objective shock"], "outputs": ["portfolio risk", "shock impact", "risk drivers"], "failure_mode": "contained degraded agent boundary"},
+            {"name": "StressExplorer", "inputs": ["market frames", "cash-aware weights"], "outputs": ["scenario frontier", "counterfactual mitigation comparison"], "failure_mode": "contained degraded agent boundary"},
+            {"name": "ReliabilityCritic", "inputs": ["specialist evidence"], "outputs": ["warnings", "stance", "actions", "reliability score"], "failure_mode": "deterministic guardrail evaluation"},
+            {"name": "ReportWriter", "inputs": ["compact structured state"], "outputs": ["operations memo", "provider metadata"], "failure_mode": "Nebius → Transwarp GLM → community endpoint → deterministic memo"},
+            {"name": "EvidenceLedger", "inputs": ["objective", "ordered agent outputs", "final memo/stance/actions"], "outputs": ["SHA-256 canonical-json fingerprint"], "failure_mode": "deterministic local computation"},
+        ],
+        "concurrency": {"specialist_workers": 4, "evidence": "per-agent start/end timestamps plus observed overlap in self-test"},
+        "state_memory": {"hot_registry": "bounded in-process run registry", "durable_memory": "SQLite-backed JSON run store at ZYRELYX_DB_PATH", "retention": "latest 200 runs in the demo deployment"},
+        "tools": ["market snapshot loader", "yfinance fallback", "technical analysis", "momentum backtester", "weighted portfolio analytics", "beta-weighted stress testing", "counterfactual mitigation simulator"],
+        "guardrails": ["bounded objective/days/symbol count", "single-name concentration cap evidence", "cash-aware scenario modeling", "public per-client rate limit", "bounded concurrent run slots", "repeat-objective cache", "research-use/no-return-promise framing"],
+        "verification": {"selftest": "/api/zyrelyx/selftest", "audit_verify": "/api/zyrelyx/runs/{run_id}/verify", "metrics": "/api/zyrelyx/metrics", "manifest": "/api/zyrelyx/manifest"},
+    }
+
+
 def mesh_metrics() -> dict[str, Any]:
     completed = MESH_METRICS["runs_completed"]
     return {

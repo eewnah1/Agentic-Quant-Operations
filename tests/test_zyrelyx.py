@@ -61,6 +61,10 @@ def test_zyrelyx_dashboard_served():
     assert "Autonomous Operations Mesh" in response.text
     assert client.get("/api/zyrelyx/runs/not-found").status_code == 404
     assert client.get("/api/zyrelyx/runs/not-found/verify").status_code == 404
+    manifest = client.get("/api/zyrelyx/manifest")
+    assert manifest.status_code == 200
+    assert len(manifest.json()["agents"]) == 9
+    assert manifest.json()["verification"]["audit_verify"] == "/api/zyrelyx/runs/{run_id}/verify"
 
 
 def test_zyrelyx_extracts_objective_shock():
