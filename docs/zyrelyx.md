@@ -76,11 +76,11 @@ A detailed scalability/guardrail operating model is in [`zyrelyx-production.md`]
 
 ## Production scaling path
 
-The current hackathon build intentionally runs on a low-cost shared FastAPI service. The production scaling path is:
+The current hackathon build intentionally runs on a low-cost single-service FastAPI deployment. The production scaling path is:
 
 - move the SQLite-backed run/audit memory contract into Transwarp Cognitive Database/object storage;
 - execute larger quantitative validation and model inference on Transwarp compute;
 - schedule recurring mesh runs through GitHub Actions or enterprise workflow infrastructure;
 - add authenticated organization workspaces, notification channels, and approval gates before any real-money action.
 
-This path preserves the same agent contracts while replacing ephemeral hackathon memory with durable enterprise state.
+This path preserves the same agent contracts while moving demo-scale memory into durable enterprise state.
