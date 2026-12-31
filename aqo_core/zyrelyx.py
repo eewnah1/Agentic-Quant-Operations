@@ -221,7 +221,7 @@ def _memo_fallback(state: dict[str, Any], market: dict[str, Any], risk: dict[str
     )
 
 
-def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
+def run_autonomous_mesh(objective: str, days: int = 180, use_cache: bool = True) -> dict[str, Any]:
     started = time.time()
     objective = " ".join((objective or "").split())[:700] or "Assess SPY, QQQ and NVDA with risk-controlled allocation guidance."
     MESH_METRICS["runs_started"] += 1
@@ -229,7 +229,7 @@ def run_autonomous_mesh(objective: str, days: int = 180) -> dict[str, Any]:
     symbols = _extract_symbols(objective)
     cache_key = (objective.lower(), days)
     cached = RUN_CACHE.get(cache_key)
-    if cached and time.time() - cached[0] < CACHE_TTL_SECONDS and cached[1] in RUN_REGISTRY:
+    if use_cache and cached and time.time() - cached[0] < CACHE_TTL_SECONDS and cached[1] in RUN_REGISTRY:
         cached_result = copy.deepcopy(RUN_REGISTRY[cached[1]])
         cached_result["cache_hit"] = True
         cached_result["cache_age_seconds"] = round(time.time() - cached[0], 1)
@@ -520,7 +520,7 @@ def mesh_selftest() -> dict[str, Any]:
     check("objective-symbol-alias-parsing", set(parsed_symbols) == {"AAPL", "NVDA"}, parsed_symbols)
     check("market-shock-parsing", _extract_market_shock("Analyze SPY under an 8 percent market shock") == -0.08, _extract_market_shock("Analyze SPY under an 8 percent market shock"))
 
-    run = run_autonomous_mesh("Analyze SPY, QQQ and NVDA for a risk-controlled allocation under an 8 percent market shock", 120)
+    run = run_autonomous_mesh("Analyze SPY, QQQ and NVDA for a risk-controlled allocation under an 8 percent market shock", 120, use_cache=False)
     expected = ["Planner", "DataConnector", "MarketAnalyst", "Backtester", "RiskOfficer", "StressExplorer", "ReliabilityCritic", "ReportWriter", "EvidenceLedger"]
     actual = [a["agent"] for a in run["agents"]]
     check("agent-order", actual == expected, actual)

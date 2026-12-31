@@ -44,6 +44,7 @@ class ZyrelyxRunRequest(BaseModel):
 
 
 ZYRELYX_RATE_BUCKETS: dict[str, list[float]] = {}
+ZYRELYX_RATE_LOCK = threading.Lock()
 ZYRELYX_RUN_SLOTS = threading.BoundedSemaphore(int(os.getenv("ZYRELYX_MAX_CONCURRENT_RUNS", "4")))
 
 
@@ -78,14 +79,19 @@ def zyrelyx_run(req: ZyrelyxRunRequest, request: Request) -> Any:
     client = forwarded or (request.client.host if request.client else "unknown")
     now = time.time()
     limit = int(os.getenv("ZYRELYX_RATE_LIMIT_PER_MINUTE", "12"))
-    bucket = [ts for ts in ZYRELYX_RATE_BUCKETS.get(client, []) if now - ts < 60]
-    if len(bucket) >= limit:
-        ZYRELYX_RATE_BUCKETS[client] = bucket
-        return JSONResponse(status_code=429, content={"ok": False, "error": "rate-limited", "retry_after_seconds": max(1, int(60 - (now - bucket[0])))})
-    bucket.append(now)
-    ZYRELYX_RATE_BUCKETS[client] = bucket
-    if len(ZYRELYX_RATE_BUCKETS) > 500:
-        ZYRELYX_RATE_BUCKETS.pop(next(iter(ZYRELYX_RATE_BUCKETS)))
+    with ZYRELYX_RATE_LOCK:
+        bucket = [ts for ts in ZYRELYX_RATE_BUCKETS.get(client, []) if now - ts < 60]
+        if len(bucket) >= limit:
+            ZYRELYX_RATE_BUCKETS[client] = bucket
+            retry_after = max(1, int(60 - (now - bucket[0]))) if bucket else 60
+        else:
+            retry_after = 0
+            bucket.append(now)
+            ZYRELYX_RATE_BUCKETS[client] = bucket
+            if len(ZYRELYX_RATE_BUCKETS) > 500:
+                ZYRELYX_RATE_BUCKETS.pop(next(iter(ZYRELYX_RATE_BUCKETS)))
+    if retry_after:
+        return JSONResponse(status_code=429, content={"ok": False, "error": "rate-limited", "retry_after_seconds": retry_after})
     if not ZYRELYX_RUN_SLOTS.acquire(blocking=False):
         return JSONResponse(status_code=429, content={"ok": False, "error": "mesh-capacity-busy", "retry_after_seconds": 5})
     try:
