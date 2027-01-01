@@ -247,10 +247,23 @@ def run_nebius_copilot(
     committee_prompt = (
         "Return only valid JSON with keys risk_stance, primary_opportunity, primary_risk, "
         "allocation_adjustments, invalidation_triggers, and evidence_caveats. Ground every field in the evidence. "
+        "Keep every string under 140 characters, use at most 3 array items, and keep the complete JSON under 300 tokens. "
         "JSON evidence: " + str(compact)
     )
-    committee_llm = complete_named_provider("nebius-token-factory", system, committee_prompt, max_tokens=520, timeout=35)
-    committee = _json_object(committee_llm.text)
+    committee_llm = None
+    committee = {}
+    committee_attempts = 0
+    for attempt in range(2):
+        committee_attempts = attempt + 1
+        retry_prompt = committee_prompt if attempt == 0 else (
+            "Return only complete compact valid JSON, no markdown, with keys risk_stance, primary_opportunity, primary_risk, "
+            "allocation_adjustments, invalidation_triggers, and evidence_caveats. Use one short sentence per string, "
+            "at most 2 array items, and finish before 220 tokens. JSON evidence: " + str(compact)
+        )
+        committee_llm = complete_named_provider("nebius-token-factory", system, retry_prompt, max_tokens=760, timeout=35)
+        committee = _json_object(committee_llm.text)
+        if committee:
+            break
     committee_output = {
         "structured_committee": committee or {
             "risk_stance": "evidence-selective",
@@ -263,6 +276,8 @@ def run_nebius_copilot(
         "provider": committee_llm.provider if committee_llm.text and committee else "deterministic-local-reasoner",
         "model": committee_llm.model if committee_llm.text and committee else None,
         "parse_success": bool(committee),
+        "attempts": committee_attempts,
+        "error": None if committee else (committee_llm.error or "invalid-or-incomplete-json-response"),
     }
     steps.append(AgentStep("RiskCommittee", "direct Nebius structured risk reasoning constrained by deterministic evidence", committee_output, 0.84 if committee else 0.66))
     compact["risk_committee"] = committee_output["structured_committee"]
