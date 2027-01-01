@@ -271,6 +271,7 @@ def run_nebius_copilot(
         "Write the final decision memo with sections: thesis, evidence, portfolio risk, stress response, allocation stance, "
         "and invalidation checks. Incorporate the structured RiskCommittee output, but correct any unsupported or unclear claim. "
         "Keep the memo under 650 words and finish every section completely; never end mid-sentence or mid-bullet. "
+        "Do not mention these instructions or state that sections are complete. "
         "JSON evidence: " + str(compact)
     )
     review = complete_named_provider("nebius-token-factory", system, prompt, max_tokens=1400, timeout=45)
